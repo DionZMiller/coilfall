@@ -55,12 +55,12 @@
   const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser'),uid=()=>localStorage.getItem('snakeUid');
   const admin=()=>localStorage.getItem('snakeAdmin')==='1'&&!!token();
   window.Account={token,user,admin};
-  const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush'].forEach(k=>localStorage.removeItem(k));
+  const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush','snakeSyncedAt'].forEach(k=>localStorage.removeItem(k));
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
   refreshAcct();
   if(sb)sb.auth.onAuthStateChange((ev,s)=>{
     if(ev==='SIGNED_IN'&&s&&!uid()){ // arrived from the email-confirmation link: finish the login
-      setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data,is_admin').eq('id',s.user.id).single();
+      setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data,is_admin,updated_at').eq('id',s.user.id).single();
         if(pr.error)return;
         localStorage.setItem('snakeToken',s.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',s.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');
         if(pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
@@ -97,9 +97,9 @@
         if(r.error){$('authErr').textContent=r.error.message;return;}
         session=r.data.session;
       }
-      const pr=await sb.from('profiles').select('username,data,is_admin').eq('id',session.user.id).single();
+      const pr=await sb.from('profiles').select('username,data,is_admin,updated_at').eq('id',session.user.id).single();
       if(pr.error){$('authErr').textContent=pr.error.message;return;}
-      localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');
+      localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');localStorage.setItem('snakeSyncedAt',pr.data.updated_at);
       if(authMode==='login'&&pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
       localStorage.setItem('snakeLastPush',JSON.stringify(collect()));
       sessionStorage.setItem('snakeSynced','1');
@@ -114,26 +114,33 @@
   }
   $('profLogout').onclick=logout;
   // keep the account save in sync: push local changes quickly, flush when leaving, never overwrite unsynced local progress
+  const pullServer=async()=>{ // the server copy changed elsewhere: it wins over this device's older local save
+    const r=await sb.from('profiles').select('data,is_admin,updated_at').eq('id',uid()).single();
+    if(r.error||!r.data)return false;
+    localStorage.setItem('snakeSyncedAt',r.data.updated_at);localStorage.setItem('snakeAdmin',r.data.is_admin?'1':'0');
+    if(r.data.data&&Object.keys(r.data.data).length)applySave(r.data.data);
+    localStorage.setItem('snakeLastPush',JSON.stringify(collect()));sessionStorage.setItem('snakeSynced','1');
+    location.reload();return true;
+  };
   const pushNow=async()=>{
     if(!sb||!token()||!uid())return;
-    const cur=JSON.stringify(collect());
-    try{const r=await sb.from('profiles').update({data:collect()}).eq('id',uid());
-      if(!r.error)localStorage.setItem('snakeLastPush',cur);
-      else if(r.status===401){clearSession();refreshAcct();toast('Session expired · log in again');}
+    const cur=JSON.stringify(collect()),seen=localStorage.getItem('snakeSyncedAt');
+    try{
+      let q=sb.from('profiles').update({data:collect()}).eq('id',uid());
+      if(seen)q=q.eq('updated_at',seen);
+      const r=await q.select('updated_at');
+      if(r.error){if(r.status===401){clearSession();refreshAcct();toast('Session expired · log in again');}return;}
+      if(!r.data||!r.data.length){await pullServer();return;} // version mismatch: someone else saved first
+      localStorage.setItem('snakeSyncedAt',r.data[0].updated_at);localStorage.setItem('snakeLastPush',cur);
     }catch(e){}
   };
   window.pushSave=pushNow;
   (async function sync(){
     if(!sb||!token())return;
-    const unsynced=localStorage.getItem('snakeLastPush')!==JSON.stringify(collect());
-    if(unsynced&&localStorage.getItem('snakeLastPush')!==null){await pushNow();}  // local changes the server has not seen yet: keep them
-    else if(!sessionStorage.getItem('snakeSynced')){
-      try{const r=await sb.from('profiles').select('data').eq('id',uid()).single();
-        if(r.error&&r.status===401){clearSession();refreshAcct();return;}
-        sessionStorage.setItem('snakeSynced','1');
-        if(r.data&&r.data.data&&Object.keys(r.data.data).length){applySave(r.data.data);localStorage.setItem('snakeLastPush',JSON.stringify(collect()));location.reload();return;}
-      }catch(e){}
-    }
+    const v=await sb.from('profiles').select('updated_at').eq('id',uid()).single();
+    if(v.error&&v.status===401){clearSession();refreshAcct();return;}
+    if(v.data&&localStorage.getItem('snakeSyncedAt')!==v.data.updated_at){if(await pullServer())return;}
+    else if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))await pushNow();
     sessionStorage.setItem('snakeSynced','1');
     setInterval(()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow();},2000);
     addEventListener('pagehide',()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow();});
