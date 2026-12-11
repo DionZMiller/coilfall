@@ -115,8 +115,9 @@
   $('profLogout').onclick=logout;
   // keep the account save in sync: push local changes quickly, flush when leaving, never overwrite unsynced local progress
   const pullServer=async()=>{ // the server copy changed elsewhere: it wins over this device's older local save
-    const r=await sb.from('profiles').select('data,is_admin,updated_at').eq('id',uid()).single();
+    const r=await sb.from('profiles').select('username,data,is_admin,updated_at').eq('id',uid()).single();
     if(r.error||!r.data)return false;
+    localStorage.setItem('snakeUser',r.data.username);
     localStorage.setItem('snakeSyncedAt',r.data.updated_at);localStorage.setItem('snakeAdmin',r.data.is_admin?'1':'0');
     if(r.data.data&&Object.keys(r.data.data).length)applySave(r.data.data);
     localStorage.setItem('snakeLastPush',JSON.stringify(collect()));sessionStorage.setItem('snakeSynced','1');
@@ -137,7 +138,8 @@
   window.pushSave=pushNow;
   (async function sync(){
     if(!sb||!token())return;
-    const v=await sb.from('profiles').select('updated_at').eq('id',uid()).single();
+    const v=await sb.from('profiles').select('updated_at,username').eq('id',uid()).single();
+    if(v.data&&v.data.username!==user()){localStorage.setItem('snakeUser',v.data.username);refreshAcct();}
     if(v.error&&v.status===401){clearSession();refreshAcct();return;}
     if(v.data&&localStorage.getItem('snakeSyncedAt')!==v.data.updated_at){if(await pullServer())return;}
     else if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))await pushNow();
