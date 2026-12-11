@@ -1,0 +1,273 @@
+/* COILFALL UI: screens, button feel, accounts, trophies, profile. Loaded after the main script + content.js */
+(function(){
+  const $=id=>document.getElementById(id);
+  document.documentElement.style.setProperty('--coinimg','url('+sprite('coin').toDataURL()+')');
+  const protoFile=location.protocol==='file:';
+
+  // ---------- screens ----------
+  function show(mode){
+    screenMode=mode;
+    $('screenTitle').hidden=mode!=='title';$('screenMenu').hidden=mode!=='menu';
+    $('singleUI').hidden=mode!=='single';$('mpUI').hidden=mode!=='mp';
+    if(mode==='menu'){$('mapPick').hidden=true;$('lvlPick').hidden=true;$('modes').hidden=false;$('menuNote').textContent='';}
+  }
+  window.showScreen=show;
+  $('startBtn').onclick=()=>{initAudio();show('menu');};
+  $('menuBtn').onclick=()=>{state='ready';show('menu');};
+
+  // single player: pick a map
+  const mg=$('mapGrid');
+  Object.entries(MAPS1).forEach(([id,m])=>{
+    const b=document.createElement('button');b.className='btn';b.textContent=m.name;
+    b.onclick=()=>{setMap1(id);state='ready';reset();show('single');};mg.appendChild(b);
+  });
+  $('modeSingle').onclick=()=>{$('modes').hidden=true;$('mapPick').hidden=false;};
+  $('mapBack').onclick=()=>{$('mapPick').hidden=true;$('modes').hidden=false;};
+  const needServer=()=>{if(protoFile){$('menuNote').textContent='Multiplayer needs the game server. Run  node server.js  and open http://localhost:3000';return true;}return false;};
+  let pendingMode=null;
+  const pickLevel=m=>{pendingMode=m;$('modes').hidden=true;$('lvlPick').hidden=false;};
+  $('lvlBack').onclick=()=>{$('lvlPick').hidden=true;$('modes').hidden=false;};
+  document.querySelectorAll('#lvlPick [data-l]').forEach(b=>b.onclick=()=>{window.botLevel=b.dataset.l;localStorage.setItem('snakeBotLvl',b.dataset.l);$('lvlPick').hidden=true;if(pendingMode==='local')goLocal();else window.startMP&&startMP('bots');});
+  window.botLevel=localStorage.getItem('snakeBotLvl')||'medium';
+  $('modeOnline').onclick=()=>{if(needServer())return;$('menuNote').textContent='';window.startMP&&startMP('online');};
+  $('modeBots').onclick=()=>pickLevel('bots');
+  $('modeLocal').onclick=()=>{if(needServer())return;pickLevel('local');};
+  async function goLocal(){
+    try{const i=await (await fetch('/api/info')).json();$('menuNote').textContent=i.lanUrls&&i.lanUrls.length?'Friends on your Wi-Fi: open '+i.lanUrls.join('  or  ')+' and pick Local Multiplayer':'';}catch(e){}
+    window.startMP&&startMP('local');
+  }
+
+  // ---------- satisfying buttons ----------
+  document.addEventListener('mouseover',e=>{const b=e.target.closest&&e.target.closest('button:not(:disabled)');if(b&&!b.contains(e.relatedTarget))sfx('hover');});
+  document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button:not(:disabled)')){initAudio();sfx('thunk');}},true);
+
+  // ---------- modals ----------
+  function openModal(id){shopOpen=true;if(state==='playing')state='paused';$(id).hidden=false;}
+  function closeModals(){['authModal','profModal','achModal','adminModal'].forEach(i=>$(i).hidden=true);shopOpen=!$('shop').hidden||!$('settings').hidden;}
+  addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();});
+  ['authClose','profClose','achClose'].forEach(i=>$(i).onclick=closeModals);
+
+  // ---------- accounts ----------
+  const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor'];
+  const collect=()=>{const d={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)d[k]=v;});return d;};
+  const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
+  const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser');
+  const admin=()=>localStorage.getItem('snakeAdmin')==='1'&&!!token();
+  window.Account={token,user,admin};
+  function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
+  refreshAcct();
+
+  let authMode='login';
+  function setAuthMode(m){authMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
+    $('authTitle').textContent=m==='login'?'Log in':'Sign up';$('authGo').textContent=m==='login'?'Log in':'Create account';$('authErr').textContent='';
+    $('authPass').autocomplete=m==='login'?'current-password':'new-password';
+    $('authNote').textContent=m==='signup'?'Usernames are unique. Your current coins, skins and trophies move to the new account.':'Accounts save your coins, skins, hats and trophies on the game server.';}
+  $('tabLogin').onclick=()=>setAuthMode('login');$('tabSignup').onclick=()=>setAuthMode('signup');
+  $('acctBtn').onclick=()=>{if(user()){renderProfile();openModal('profModal');}else{setAuthMode('login');$('authErr').textContent=protoFile?'Accounts need the game server (node server.js, then open http://localhost:3000).':'';openModal('authModal');}};
+  async function submitAuth(){
+    const username=$('authUser').value.trim(),password=$('authPass').value;
+    if(protoFile){$('authErr').textContent='Accounts need the game server: run node server.js';return;}
+    $('authErr').textContent='…';
+    try{
+      const body=authMode==='signup'?{username,password,data:collect()}:{username,password};
+      const r=await fetch('/api/'+(authMode==='signup'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const j=await r.json();
+      if(!r.ok){$('authErr').textContent=j.error||'Something went wrong';return;}
+      localStorage.setItem('snakeToken',j.token);localStorage.setItem('snakeUser',j.username);localStorage.setItem('snakeAdmin',j.admin?'1':'0');
+      if(authMode==='login'&&j.data&&Object.keys(j.data).length)applySave(j.data);
+      sessionStorage.setItem('snakeSynced','1');
+      location.reload();
+    }catch(e){$('authErr').textContent='Could not reach the server';}
+  }
+  $('authGo').onclick=submitAuth;
+  [$('authUser'),$('authPass')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
+  async function logout(){
+    try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+token()}});}catch(e){}
+    ['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));KEYS.forEach(k=>localStorage.removeItem(k));location.reload();
+  }
+  $('profLogout').onclick=logout;
+  // keep the account save in sync: push local changes quickly, flush when leaving, never overwrite unsynced local progress
+  const pushNow=async(keep)=>{
+    if(!token()||protoFile)return;
+    const cur=JSON.stringify(collect());
+    try{const r=await fetch('/api/data',{method:'PUT',keepalive:!!keep,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({data:collect()})});
+      if(r.ok)localStorage.setItem('snakeLastPush',cur);
+      else if(r.status===401){['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));refreshAcct();toast('Session expired · log in again');}
+    }catch(e){}
+  };
+  window.pushSave=pushNow;
+  (async function sync(){
+    if(!token()||protoFile)return;
+    const unsynced=localStorage.getItem('snakeLastPush')!==JSON.stringify(collect());
+    if(unsynced&&localStorage.getItem('snakeLastPush')!==null){await pushNow();}  // local changes the server has not seen yet: keep them
+    else if(!sessionStorage.getItem('snakeSynced')){
+      try{const r=await fetch('/api/data',{headers:{Authorization:'Bearer '+token()}});
+        if(r.status===401){['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));refreshAcct();return;}
+        const j=await r.json();sessionStorage.setItem('snakeSynced','1');localStorage.setItem('snakeAdmin',j.admin?'1':'0');refreshAcct();
+        if(j.data&&Object.keys(j.data).length){applySave(j.data);localStorage.setItem('snakeLastPush',JSON.stringify(collect()));location.reload();return;}
+      }catch(e){}
+    }
+    sessionStorage.setItem('snakeSynced','1');
+    setInterval(()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow();},2000);
+    addEventListener('pagehide',()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow(true);});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow(true);});
+  })();
+
+  // ---------- trophies ----------
+  const ACHS=[
+    {id:'bite',name:'First Bite',desc:'Eat a fruit',stat:'fruits',goal:1,rw:{title:'Hatchling'}},
+    {id:'veg20',name:'Eat Your Greens',desc:'Eat 20 veggies',stat:'veggies',goal:20,rw:{title:'Greenhorn'}},
+    {id:'fruit100',name:'Fruit Fanatic',desc:'Eat 100 fruits',stat:'fruits',goal:100,rw:{skin:'sunset',color:'#6fe07a'}},
+    {id:'len25',name:'Long Boi',desc:'Reach length 25',stat:'maxLen',goal:25,rw:{title:'Long Boi',color:'#4aa3ff'}},
+    {id:'len50',name:'Mega Snake',desc:'Reach length 50',stat:'maxLen',goal:50,rw:{skin:'dragon',title:'Dragonborn'}},
+    {id:'kill1',name:'First Blood',desc:'Make another snake crash',stat:'kills',goal:1,rw:{title:'Hunter'}},
+    {id:'kill10',name:'Predator',desc:'10 snake kills',stat:'kills',goal:10,rw:{skin:'obsidian',color:'#ff7a85'}},
+    {id:'kill50',name:'Apex Predator',desc:'50 snake kills',stat:'kills',goal:50,rw:{title:'Apex',eyes:'star'}},
+    {id:'games5',name:'Regular',desc:'Finish 5 games or rounds',stat:'games',goal:5,rw:{title:'Regular'}},
+    {id:'win1',name:'Champion',desc:'Finish a round in 1st place',stat:'wins',goal:1,rw:{title:'Champion',color:'#ffd60a'}},
+    {id:'win3',name:'Three-peat',desc:'Win 3 rounds',stat:'wins',goal:3,rw:{skin:'aurora',neck:'laurel'}},
+    {id:'win10',name:'Legend',desc:'Win 10 rounds',stat:'wins',goal:10,rw:{title:'Legend',color:'#c07bff',tail:'sparkler'}},
+    {id:'pu20',name:'Power Hungry',desc:'Pick up 20 power-ups',stat:'power',goal:20,rw:{title:'Powered Up'}},
+    {id:'hats3',name:'Hat Trick',desc:'Own 3 hats',stat:'hats',goal:3,rw:{title:'Hat Trick'}},
+    {id:'rich',name:'Moneybags',desc:'Hold 500 coins',stat:'coinsNow',goal:500,rw:{title:'Moneybags',color:'#ffd23f'}},
+  ];
+  const parse=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}};
+  let stats=Object.assign({fruits:0,veggies:0,kills:0,deaths:0,games:0,wins:0,maxLen:3,power:0,bestScore:0},parse('snakeStats',{}));
+  let got=parse('snakeAch',{});
+  const saveStats=()=>{localStorage.setItem('snakeStats',JSON.stringify(stats));localStorage.setItem('snakeAch',JSON.stringify(got));};
+  const val=a=>a.stat==='hats'?ownedHats.length:a.stat==='coinsNow'?coins:(stats[a.stat]||0);
+  function grant(a){
+    got[a.id]=Date.now();const rw=a.rw,parts=[];
+    if(rw.title)parts.push('title '+rw.title);
+    if(rw.color)parts.push('name colour');
+    if(rw.skin){if(!owned.includes(rw.skin))owned.push(rw.skin);parts.push('skin '+SKINS[rw.skin].name);save();}
+    ['eyes','neck','tail'].forEach(sl=>{if(rw[sl]){const k=sl+':'+rw[sl];if(!acc.owned.includes(k))acc.owned.push(k);parts.push(ACC[sl][rw[sl]].name);saveAcc();}});
+    toast('🏆 '+a.name+' · unlocked '+parts.join(', '));document.getElementById('toast').style.color='#ffd60a';sfx('hat');
+  }
+  function check(){
+    let any=false;
+    ACHS.forEach(a=>{if(!got[a.id]&&val(a)>=a.goal){grant(a);any=true;}});
+    saveStats();return any;
+  }
+  window.Stats={add(k,n){stats[k]=(stats[k]||0)+(n===undefined?1:n);check();},max(k,v){if(v>(stats[k]||0)){stats[k]=v;check();}},get:()=>stats,check};
+  hooks.eat=(mode,kind,s,len)=>{if(s.pu)Stats.add('power');else if(s.pts>0)Stats.add('fruits');else if(s.pts<0)Stats.add('veggies');Stats.max('maxLen',len);};
+  hooks.die=(mode,score)=>{Stats.add('deaths');Stats.add('games');Stats.max('bestScore',score);};
+  setInterval(check,4000); // coins / hats thresholds
+
+  const titles=()=>(admin()?['ADMIN']:[]).concat(ACHS.filter(a=>got[a.id]&&a.rw.title).map(a=>a.rw.title));
+  const colors=()=>['#ffeaf2'].concat(admin()?['#00ff41']:[]).concat(ACHS.filter(a=>got[a.id]&&a.rw.color).map(a=>a.rw.color));
+  const rewardText=a=>Object.entries(a.rw).map(([k,v])=>k==='title'?'Title: '+v:k==='color'?'Name colour':k==='skin'?'Skin: '+SKINS[v].name:(ACC[k]&&ACC[k][v]?ACC[k][v].name:v)).join(' · ');
+  function renderAch(){
+    const b=$('achBody');b.innerHTML='';
+    ACHS.forEach(a=>{
+      const v=got[a.id]?a.goal:Math.min(a.goal,val(a)),d=document.createElement('div');d.className='ach'+(got[a.id]?' done':'');
+      d.innerHTML='<b>'+(got[a.id]?'🏆 ':'')+a.name+'</b><span>'+a.desc+'</span><div class="bar"><i style="width:'+(v/a.goal*100)+'%"></i></div><span>'+(got[a.id]?'UNLOCKED':v+' / '+a.goal)+'</span><span class="rw">Reward: '+rewardText(a)+'</span>';
+      b.appendChild(d);
+    });
+  }
+  $('achBtn').onclick=()=>{check();renderAch();openModal('achModal');};
+
+  // ---------- profile: title + name colour ----------
+  window.Profile={title:()=>localStorage.getItem('snakeTitle')||(admin()?'ADMIN':''),color:()=>localStorage.getItem('snakeNameColor')||(admin()?'#00ff41':'#ffeaf2')};
+  function renderProfile(){
+    const b=$('profBody');b.innerHTML='';
+    const h=document.createElement('div');h.innerHTML='<b style="font-size:16px;color:'+Profile.color()+'">'+(user()||'Guest')+'</b> <span style="opacity:.8">'+Profile.title()+'</span>';b.appendChild(h);
+    const st=document.createElement('div');st.style.fontSize='12px';st.textContent='Fruits '+stats.fruits+' · Kills '+stats.kills+' · Wins '+stats.wins+' · Longest '+stats.maxLen;b.appendChild(st);
+    const tl=document.createElement('div');tl.className='tabs';
+    const none=document.createElement('button');none.className='btn'+(!Profile.title()?' on':'');none.textContent='No title';none.onclick=()=>{localStorage.setItem('snakeTitle','');renderProfile();};tl.appendChild(none);
+    titles().forEach(t=>{const bt=document.createElement('button');bt.className='btn'+(Profile.title()===t?' on':'');bt.textContent=t;bt.onclick=()=>{localStorage.setItem('snakeTitle',t);renderProfile();};tl.appendChild(bt);});
+    b.append('Title',tl);
+    const cl=document.createElement('div');cl.className='tabs';
+    colors().forEach(c=>{const bt=document.createElement('button');bt.className='btn'+(Profile.color()===c?' on':'');bt.style.color=c;bt.textContent='Name';bt.onclick=()=>{localStorage.setItem('snakeNameColor',c);renderProfile();};cl.appendChild(bt);});
+    b.append('Name colour',cl);
+  }
+  // ---------- admin terminal (matrix look) ----------
+  const adm=$('adminModal'),rain=$('rain'),rg=rain.getContext('2d');let rainT=0;
+  function startRain(){
+    const panel=$('adminPanel');rain.width=panel.clientWidth;rain.height=panel.clientHeight;
+    const cols=Math.ceil(rain.width/14),drops=Array.from({length:cols},()=>Math.random()*rain.height/14);
+    clearInterval(rainT);
+    rainT=setInterval(()=>{
+      if(adm.hidden){clearInterval(rainT);return;}
+      rg.fillStyle='rgba(0,0,0,.14)';rg.fillRect(0,0,rain.width,rain.height);
+      rg.font='bold 14px "Courier New",monospace';
+      for(let i=0;i<cols;i++){
+        rg.fillStyle=Math.random()<.08?'#caffd6':'#00ff41';
+        rg.fillText(Math.random()<.5?'0':'1',i*14,drops[i]*14);
+        if(drops[i]*14>rain.height&&Math.random()>.96)drops[i]=0;drops[i]+=1;
+      }
+    },60);
+  }
+  function openAdmin(){loadUsers();$('adminInfo').textContent='root@coilfall:~$ logged in as '+(user()||'?')+' · coins '+coins;openModal('adminModal');startRain();}
+  $('adminBtn').onclick=openAdmin;$('adminClose').onclick=closeModals;
+  $('adCoins').onclick=()=>{coins+=1000;save();$('coins').textContent=coins;$('adminInfo').textContent='+1,000 coins · total '+coins;};
+  $('adCoins2').onclick=()=>{coins+=10000;save();$('coins').textContent=coins;$('adminInfo').textContent='+10,000 coins · total '+coins;};
+  $('adCosm').onclick=()=>{setTimeout(()=>pushNow(),50);Object.keys(SKINS).forEach(k=>{if(!owned.includes(k))owned.push(k);});Object.keys(HATS).forEach(k=>{if(!ownedHats.includes(k))ownedHats.push(k);});
+    ['eyes','neck','tail'].forEach(sl=>Object.keys(ACC[sl]).forEach(id=>{const k=sl+':'+id;if(!acc.owned.includes(k))acc.owned.push(k);}));save();saveHats();saveAcc();$('adminInfo').textContent='all skins, hats and clothing unlocked';};
+  $('adAch').onclick=()=>{ACHS.forEach(a=>{if(!got[a.id])grant(a);});saveStats();pushNow();$('adminInfo').textContent='all '+ACHS.length+' trophies unlocked';};
+  $('adCreator').onclick=()=>{creatorUnlock();$('adminInfo').textContent='creator set equipped';};
+  // ----- more admin tools -----
+  const adm$=t=>{$('adminInfo').textContent=t;};
+  function grantAdminItems(){
+    ['glitch','root'].forEach(k=>{if(SKINS[k]&&!owned.includes(k))owned.push(k);});
+    if(HATS.adminhalo&&!ownedHats.includes('adminhalo'))ownedHats.push('adminhalo');
+    [['eyes','visor'],['neck','cable'],['tail','antenna']].forEach(([sl,id])=>{if(ACC[sl]&&ACC[sl][id]){const k=sl+':'+id;if(!acc.owned.includes(k))acc.owned.push(k);}});
+    save();saveHats();saveAcc();
+  }
+  $('adCoins3').onclick=()=>{coins+=1000000;save();$('coins').textContent=coins;adm$('+1,000,000 coins · total '+coins);};
+  $('adItems').onclick=()=>{grantAdminItems();adm$('admin items unlocked: Glitch + Root skins, Admin Halo, Visor, Data Cable, Antenna');};
+  $('adReset').onclick=()=>{got={};stats=Object.assign({fruits:0,veggies:0,kills:0,deaths:0,games:0,wins:0,maxLen:3,power:0,bestScore:0});saveStats();adm$('trophies and stats reset');};
+  $('adGod').onclick=()=>{godMode=!godMode;$('adGod').textContent='God mode: '+(godMode?'ON':'OFF');adm$(godMode?'god mode on (solo): walls and bodies cannot hurt you':'god mode off');};
+  $('adGrow').onclick=()=>{if(screenMode!=='single'){adm$('start a Single Player game first');return;}grow+=20;adm$('+20 length queued');};
+  $('adStock').onclick=()=>{INV_KINDS.forEach(k=>inv[k]=9);updateInv();adm$('every power-up stocked x9 (solo)');};
+  $('adVeg').onclick=()=>{foods=foods.filter(f=>SPR[f.kind].pts>=0);adm$('veggies cleared (solo)');};
+  $('adShield').onclick=()=>{shield=Math.min(9,shield+3);adm$('+3 shields (solo)');};
+  $('adScore').onclick=()=>{score+=1000;update();adm$('+1,000 score (solo)');};
+  const api=async(path,body,method)=>{const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json();}catch(e){}return {ok:r.ok,j};};
+  async function loadUsers(){
+    const sel=$('gUser');sel.innerHTML='';
+    const r=await api('/api/admin/users',null,'GET');
+    if(!r.ok){adm$(r.j.error||'could not load users');return;}
+    r.j.users.forEach(u=>{const o=document.createElement('option');o.value=u;o.textContent=u+(u===user()?' (you)':'');sel.appendChild(o);});
+  }
+  function fillItems(){
+    const t=$('gType').value,sel=$('gItem');sel.innerHTML='';
+    const src=t==='skin'?SKINS:t==='hat'?HATS:ACC[t];
+    Object.entries(src).forEach(([id,it])=>{const o=document.createElement('option');o.value=id;o.textContent=it.name;sel.appendChild(o);});
+  }
+  $('gType').onchange=fillItems;fillItems();$('gRefresh').onclick=loadUsers;
+  $('gSendCoins').onclick=async()=>{const n=Math.floor(+$('gCoins').value);if(!(n>0)){adm$('enter a coin amount');return;}
+    const r=await api('/api/admin/gift',{to:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+n+' coins to '+r.j.to:(r.j.error||'failed'));};
+  $('gSendItem').onclick=async()=>{const r=await api('/api/admin/gift',{to:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
+    adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.to:(r.j.error||'failed'));};
+  $('aSend').onclick=async()=>{const t=$('aMsg').value.trim();if(!t){adm$('type a message first');return;}const r=await api('/api/admin/announce',{text:t});adm$(r.ok?'📣 delivered to '+r.j.delivered+' players':(r.j.error||'failed'));if(r.ok)$('aMsg').value='';};
+  $('aSkip').onclick=async()=>{const r=await api('/api/admin/skipround',{});adm$(r.ok?'⏭ skipped the round in '+r.j.rooms+' room(s)':(r.j.error||'failed'));};
+  // gifts sent to me by an admin
+  async function checkGifts(){
+    if(!token()||protoFile)return;
+    try{
+      const r=await fetch('/api/data',{headers:{Authorization:'Bearer '+token()}});if(!r.ok)return;
+      const j=await r.json();if(!j.gifts||!j.gifts.length)return;
+      const lines=[];
+      j.gifts.forEach(g=>{
+        const bits=[];
+        if(g.coins){coins+=g.coins;bits.push('+'+g.coins+' coins');}
+        if(g.item){const it=g.item;
+          if(it.type==='skin'&&SKINS[it.id]){if(!owned.includes(it.id))owned.push(it.id);bits.push(SKINS[it.id].name+' skin');}
+          else if(it.type==='hat'&&HATS[it.id]){if(!ownedHats.includes(it.id))ownedHats.push(it.id);bits.push(HATS[it.id].name);}
+          else if(ACC[it.type]&&ACC[it.type][it.id]){const k=it.type+':'+it.id;if(!acc.owned.includes(k))acc.owned.push(k);bits.push(ACC[it.type][it.id].name);}}
+        lines.push(g.from+' sent you '+bits.join(' + '));
+      });
+      save();saveHats();saveAcc();$('coins').textContent=coins;
+      toast('🎁 '+lines.join(' · '));document.getElementById('toast').style.color='#ffd60a';sfx('hat');
+      await fetch('/api/gifts/ack',{method:'POST',headers:{Authorization:'Bearer '+token()}});
+      pushNow();
+    }catch(e){}
+  }
+  setTimeout(checkGifts,1500);setInterval(checkGifts,15000);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!adm.hidden)closeModals();});
+  if(admin())grantAdminItems();
+  if(admin()&&(!ownedHats.includes('creator')||!acc.owned.includes('eyes:creator')))creatorUnlock();
+  check();
+  show('title');
+})();
