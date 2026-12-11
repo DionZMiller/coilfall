@@ -1,10 +1,11 @@
 {
-  "name": "snake",
+  "name": "coilfall",
   "version": "1.0.0",
-  "description": "",
+  "description": "Coilfall: a pixel snake game with arena multiplayer",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [],
   "author": "",
