@@ -2,7 +2,7 @@
 (function(){
   const $=id=>document.getElementById(id);
   document.documentElement.style.setProperty('--coinimg','url('+sprite('coin').toDataURL()+')');
-  const protoFile=location.protocol==='file:';
+  const protoFile=location.protocol==='file:'||/github\.io$/.test(location.hostname); // no game server here: solo + bot practice only
 
   // ---------- screens ----------
   function show(mode){
@@ -23,7 +23,7 @@
   });
   $('modeSingle').onclick=()=>{$('modes').hidden=true;$('mapPick').hidden=false;};
   $('mapBack').onclick=()=>{$('mapPick').hidden=true;$('modes').hidden=false;};
-  const needServer=()=>{if(protoFile){$('menuNote').textContent='Multiplayer needs the game server. Run  node server.js  and open http://localhost:3000';return true;}return false;};
+  const needServer=()=>{if(protoFile){$('menuNote').textContent='Online and Local multiplayer need the game server (run  node server.js ). Single Player and Bot Practice work everywhere.';return true;}return false;};
   let pendingMode=null;
   const pickLevel=m=>{pendingMode=m;$('modes').hidden=true;$('lvlPick').hidden=false;};
   $('lvlBack').onclick=()=>{$('lvlPick').hidden=true;$('modes').hidden=false;};
