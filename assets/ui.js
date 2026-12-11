@@ -1,4 +1,4 @@
-/* COILFALL UI: screens, button feel, accounts, trophies, profile. Loaded after the main script + content.js */
+/* DUSKCOIL UI: screens, button feel, accounts, trophies, profile. Loaded after the main script + content.js */
 (function(){
   const $=id=>document.getElementById(id);
   document.documentElement.style.setProperty('--coinimg','url('+sprite('coin').toDataURL()+')');
@@ -234,7 +234,7 @@
       }
     },60);
   }
-  function openAdmin(){loadUsers();$('adminInfo').textContent='root@coilfall:~$ logged in as '+(user()||'?')+' · coins '+coins;openModal('adminModal');startRain();}
+  function openAdmin(){loadUsers();$('adminInfo').textContent='root@duskcoil:~$ logged in as '+(user()||'?')+' · coins '+coins;openModal('adminModal');startRain();}
   $('adminBtn').onclick=openAdmin;$('adminClose').onclick=closeModals;
   $('adCoins').onclick=()=>{coins+=1000;save();$('coins').textContent=coins;$('adminInfo').textContent='+1,000 coins · total '+coins;};
   $('adCoins2').onclick=()=>{coins+=10000;save();$('coins').textContent=coins;$('adminInfo').textContent='+10,000 coins · total '+coins;};

@@ -1,4 +1,4 @@
-# Coilfall
+# Duskcoil
 
 A pixel snake game with an arena multiplayer mode. Single-player runs entirely in the browser; the arena (live rooms, bots, accounts, leaderboard-style saves) is served by a small Node server.
 

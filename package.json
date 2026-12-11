@@ -1,7 +1,7 @@
 {
-  "name": "coilfall",
+  "name": "duskcoil",
   "version": "1.0.0",
-  "description": "Coilfall: a pixel snake game with arena multiplayer",
+  "description": "Duskcoil: a pixel snake game with arena multiplayer",
   "main": "index.js",
   "scripts": {
     "start": "node server.js",

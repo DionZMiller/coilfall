@@ -1,4 +1,4 @@
-/* COILFALL extra content: skins, clothing and hats. Loaded after the main script. */
+/* DUSKCOIL extra content: skins, clothing and hats. Loaded after the main script. */
 (function(){
   // ---------- skins ----------
   const cyc=(arr)=>(i)=>arr[i%arr.length];

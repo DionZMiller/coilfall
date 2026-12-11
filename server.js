@@ -401,4 +401,4 @@ setInterval(() => {
 
 process.on('uncaughtException', (e) => console.error('uncaught', e));
 process.on('unhandledRejection', (e) => console.error('unhandled', e));
-server.listen(PORT, '0.0.0.0', () => console.log('COILFALL listening on :' + PORT));
+server.listen(PORT, '0.0.0.0', () => console.log('DUSKCOIL listening on :' + PORT));

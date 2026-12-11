@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Coilfall</title>
+<title>Duskcoil</title>
 <style>
   html{background:#1b1744}
   html,body{margin:0;color:#ffeaf2;font-family:"Courier New",monospace;-webkit-font-smoothing:none}
@@ -30,7 +30,7 @@
     box-shadow:0 -3px 0 0 #120d2e,0 3px 0 0 #120d2e,-3px 0 0 0 #120d2e,3px 0 0 0 #120d2e,inset 0 3px 0 0 #7a5cc4,inset 0 -3px 0 0 #1d1745}
   .skin.hat{box-shadow:0 -3px 0 0 #120d2e,0 3px 0 0 #120d2e,-3px 0 0 0 #120d2e,3px 0 0 0 #120d2e,inset 0 4px 0 0 var(--rc),inset 0 -3px 0 0 #1d1745}
   .skin.on{background:#7a3a7e}
-  .skin canvas{width:144px;height:24px;image-rendering:pixelated;background:#8fc15a}
+  .skin canvas{width:144px;height:24px;image-rendering:pixelated;background:#463788}
   .skin b{font-size:12px;text-transform:uppercase;letter-spacing:1px}
 
   .row{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;font-size:14px}
@@ -44,7 +44,7 @@
   .skin canvas.hatcv{width:80px;height:80px;background:rgba(18,13,46,.55)}
   .hatcv.lock{filter:brightness(0) opacity(.45)}
 
-  #pv{width:min(100%,432px);image-rendering:pixelated;background:#a8d672;box-shadow:0 0 0 3px #120d2e}
+  #pv{width:min(100%,432px);image-rendering:pixelated;background:#51409a;box-shadow:0 0 0 3px #120d2e}
   .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   #custEd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-size:12px;text-transform:uppercase;letter-spacing:1px}
   #custEd[hidden],#prismEd[hidden]{display:none}
@@ -149,7 +149,7 @@
 <body>
 <canvas id="bg"></canvas>
 <div id="topbar">
-  <div class="brand">COIL<b>FALL</b></div>
+  <div class="brand">DUSK<b>COIL</b></div>
   <div class="tools">
     <button class="btn" id="nowPlaying" title="Next track">♪</button>
     <button class="btn adminbtn" id="adminBtn" hidden>ADMIN</button>
@@ -237,12 +237,12 @@
   <button class="btn" id="adminClose">Close (Esc)</button>
 </div></div></div>
 <div id="screenTitle" class="screen">
-  <div class="logo">COIL<span>FALL</span></div>
+  <div class="logo">DUSK<span>COIL</span></div>
   <div class="sub">pixel snakes at sunset</div>
   <button class="btn big" id="startBtn">START</button>
 </div>
 <div id="screenMenu" class="screen" hidden>
-  <div class="logo" style="font-size:min(9vw,40px)">COIL<span>FALL</span></div>
+  <div class="logo" style="font-size:min(9vw,40px)">DUSK<span>COIL</span></div>
   <div class="modes" id="modes">
     <button class="btn" id="modeSingle">Single Player</button>
     <button class="btn" id="modeOnline">Online Multiplayer</button>
@@ -482,8 +482,8 @@ walls=new Set();MAPS1[mapId1].build((x,y)=>walls.add(y*N+x));
 const board=document.createElement('canvas'); board.width=board.height=N*T;
 function renderBoard(){
   const g=board.getContext('2d'); let s=1337; const rnd=()=>((s=(s*1664525+1013904223)>>>0)/4294967296);
-  const LIGHT={r:['#b7e07f','#a8d672','#93c25e'],hi:'#d3f2a2',lo:'#7fae4d',tuft:'#86b650',tuft2:'#c6ec92'};
-  const DARK ={r:['#9ccb66','#8fc15a','#79ab47'],hi:'#b6e07f',lo:'#689a3a',tuft:'#73a043',tuft2:'#a9d673'};
+  const LIGHT={r:['#5a47a3','#51409a','#463888'],hi:'#6d5ab6',lo:'#3a2d78',tuft:'#7a66c4',tuft2:'#ffcf8a'};
+  const DARK ={r:['#4d3c95','#463788','#3c2f7a'],hi:'#5f4da9',lo:'#32286a',tuft:'#6e5bb8',tuft2:'#f2b27a'};
   for(let ty=0;ty<N;ty++)for(let tx=0;tx<N;tx++){
     const P=(tx+ty)%2?DARK:LIGHT, ox=tx*T, oy=ty*T;
     for(let y=0;y<T;y++)for(let x=0;x<T;x++){
@@ -503,8 +503,8 @@ function renderBoard(){
     if(rnd()<.3){ const fx=ox+2+(rnd()*12|0), fy=oy+2+(rnd()*12|0); px(g,fx,fy,P.tuft2); px(g,fx+1,fy,P.tuft); }
   }
   walls.forEach(k=>{const ox=(k%N)*T,oy=(k/N|0)*T,R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(ox+x,oy+y,w,h);};
-    R(0,0,16,16,'#25234a');R(1,1,14,14,'#5b5880');R(1,1,14,1,'#8582b0');R(1,1,1,14,'#8582b0');R(1,14,14,1,'#3a3760');R(14,1,1,14,'#3a3760');
-    R(1,7,14,1,'#3a3760');R(5,1,1,6,'#3a3760');R(11,8,1,6,'#3a3760');R(2,3,2,1,'#6d6a96');R(8,10,2,1,'#6d6a96');});
+    R(0,0,16,16,'#150f33');R(1,1,14,14,'#2d2160');R(1,1,14,1,'#e8806f');R(1,1,1,14,'#c96a8a');R(1,14,14,1,'#1b1342');R(14,1,1,14,'#1b1342');
+    R(1,7,14,1,'#1b1342');R(5,1,1,6,'#1b1342');R(11,8,1,6,'#1b1342');R(2,3,2,1,'#4a3a8c');R(8,10,2,1,'#4a3a8c');R(12,4,1,1,'#ffcf8a');});
 }
 renderBoard();
 
@@ -1314,10 +1314,10 @@ document.getElementById('closeSet').onclick=e=>{openSettings(false);e.currentTar
 reset();requestAnimationFrame(loop);
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/sb.js?v=12"></script>
-<script src="arena.js?v=12"></script>
-<script src="assets/content.js?v=12"></script>
-<script src="assets/ui.js?v=12"></script>
-<script src="mp.js?v=12"></script>
+<script src="assets/sb.js?v=13"></script>
+<script src="arena.js?v=13"></script>
+<script src="assets/content.js?v=13"></script>
+<script src="assets/ui.js?v=13"></script>
+<script src="mp.js?v=13"></script>
 </body>
 </html>

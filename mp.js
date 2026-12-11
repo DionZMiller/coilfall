@@ -1,4 +1,4 @@
-/* COILFALL multiplayer client: renders an Arena snapshot (from the server or a local Bot Practice arena)
+/* DUSKCOIL multiplayer client: renders an Arena snapshot (from the server or a local Bot Practice arena)
    with camera, minimap, leaderboard, crown arrow, timer and respawn. Loaded last. */
 (function () {
   const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@
   // ---------- tiles ----------
   function mkTile(light, v) {
     const c = document.createElement('canvas'); c.width = c.height = 16; const t = c.getContext('2d');
-    const P = light ? { r: ['#b7e07f', '#a8d672', '#93c25e'], hi: '#d3f2a2', lo: '#7fae4d', tuft: '#86b650', tuft2: '#c6ec92' } : { r: ['#9ccb66', '#8fc15a', '#79ab47'], hi: '#b6e07f', lo: '#689a3a', tuft: '#73a043', tuft2: '#a9d673' };
+    const P = light ? { r: ['#5a47a3', '#51409a', '#463888'], hi: '#6d5ab6', lo: '#3a2d78', tuft: '#7a66c4', tuft2: '#ffcf8a' } : { r: ['#4d3c95', '#463788', '#3c2f7a'], hi: '#5f4da9', lo: '#32286a', tuft: '#6e5bb8', tuft2: '#f2b27a' };
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       let col;
       if (y === 0 || x === 0) col = P.hi; else if (y === 15 || x === 15) col = P.lo;
@@ -24,20 +24,20 @@
   const TILES = [[0, 1, 2].map(v => mkTile(true, v)), [0, 1, 2].map(v => mkTile(false, v))];
   const WALLT = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 16; const t = c.getContext('2d'), R = (x, y, w, h, col) => { t.fillStyle = col; t.fillRect(x, y, w, h); };
-    R(0, 0, 16, 16, '#25234a'); R(1, 1, 14, 14, '#5b5880'); R(1, 1, 14, 1, '#8582b0'); R(1, 1, 1, 14, '#8582b0'); R(1, 14, 14, 1, '#3a3760'); R(14, 1, 1, 14, '#3a3760');
-    R(1, 7, 14, 1, '#3a3760'); R(5, 1, 1, 6, '#3a3760'); R(11, 8, 1, 6, '#3a3760'); R(2, 3, 2, 1, '#6d6a96'); R(8, 10, 2, 1, '#6d6a96'); return c;
+    R(0, 0, 16, 16, '#150f33'); R(1, 1, 14, 14, '#2d2160'); R(1, 1, 14, 1, '#e8806f'); R(1, 1, 1, 14, '#c96a8a'); R(1, 14, 14, 1, '#1b1342'); R(14, 1, 1, 14, '#1b1342');
+    R(1, 7, 14, 1, '#1b1342'); R(5, 1, 1, 6, '#1b1342'); R(11, 8, 1, 6, '#1b1342'); R(2, 3, 2, 1, '#4a3a8c'); R(8, 10, 2, 1, '#4a3a8c'); R(12, 4, 1, 1, '#ffcf8a'); return c;
   })();
   const WATERT = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 16; const t = c.getContext('2d');
-    const P = ['#1f5fc4', '#2f7fe6', '#5aa8ff'];
+    const P = ['#3a2a8c', '#8a3f9e', '#e8806f'];
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const w = Math.sin((x + y * 2) * .7) * .5 + .5, b = (BAY[y & 3][x & 3] + .5) / 16; px(t, x, y, P[Math.min(2, (w * 1.6 + (w > b ? .3 : 0)) | 0)]); }
-    dots(t, [[3, 4], [4, 4], [11, 10], [12, 10], [7, 13], [8, 13]], '#cfe8ff'); return c;
+    dots(t, [[3, 4], [4, 4], [11, 10], [12, 10], [7, 13], [8, 13]], '#ffd9a0'); return c;
   })();
   const HEDGET = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 16; const t = c.getContext('2d'), R = (x, y, w, h, col) => { t.fillStyle = col; t.fillRect(x, y, w, h); };
-    R(0, 0, 16, 16, '#0d3a14'); R(1, 1, 14, 14, '#1f6a28');
-    for (let i = 0; i < 26; i++) { const x = (i * 7) % 14 + 1, y = (i * 5) % 13 + 1; R(x, y, 2, 2, i % 3 ? '#2e9a3a' : '#4fc455'); }
-    R(1, 1, 14, 1, '#3aa23f'); R(1, 14, 14, 1, '#0d3a14'); R(3, 6, 2, 1, '#8bd48f'); R(10, 11, 2, 1, '#8bd48f'); R(8, 3, 1, 1, '#ff7aa8'); R(4, 11, 1, 1, '#ffd60a'); return c;
+    R(0, 0, 16, 16, '#0b1f30'); R(1, 1, 14, 14, '#14504f');
+    for (let i = 0; i < 26; i++) { const x = (i * 7) % 14 + 1, y = (i * 5) % 13 + 1; R(x, y, 2, 2, i % 3 ? '#1f7a6a' : '#3fc0a0'); }
+    R(1, 1, 14, 1, '#e8806f'); R(1, 14, 14, 1, '#0b1f30'); R(3, 6, 2, 1, '#9ae8cf'); R(10, 11, 2, 1, '#8bd48f'); R(8, 3, 1, 1, '#ff7aa8'); R(4, 11, 1, 1, '#ffd60a'); return c;
   })();
   function buildBg() {
     const m = S.map, wall = new Map(m.walls.map(([x, y, tp]) => [y * W + x, tp || 1]));
@@ -45,7 +45,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) t.drawImage(wall.has(y * W + x) ? [null, WALLT, WATERT, HEDGET][wall.get(y * W + x)] : TILES[(x + y) & 1][(x * 7 + y * 13) % 3], x * TS, y * TS);
     S.bg = c; S.wall = wall;
     const mb = document.createElement('canvas'); mb.width = mb.height = W * 2; const q = mb.getContext('2d');
-    q.fillStyle = '#2d2760'; q.fillRect(0, 0, W * 2, H * 2); m.walls.forEach(([x, y, tp]) => { q.fillStyle = tp === 2 ? '#3b8cf0' : tp === 3 ? '#2e9a3a' : '#8582b0'; q.fillRect(x * 2, y * 2, 2, 2); });
+    q.fillStyle = '#2d2760'; q.fillRect(0, 0, W * 2, H * 2); m.walls.forEach(([x, y, tp]) => { q.fillStyle = tp === 2 ? '#e8806f' : tp === 3 ? '#2fa08a' : '#b48cff'; q.fillRect(x * 2, y * 2, 2, 2); });
     S.mmBg = mb; $('mpMapName').textContent = m.name;
   }
 
