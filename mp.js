@@ -141,6 +141,7 @@
       ch.on('presence', { event: 'sync' }, () => {
         if (closed || S !== me) return;
         const members = Object.entries(ch.presenceState()).map(([id, v]) => Object.assign({ id }, v[0])).filter(m => m.info);
+        $('mpMsg').textContent = 'Realtime sync: ' + members.length + ' members, raw ' + Object.keys(ch.presenceState()).length;
         if (!members.some(m => m.id === myId)) return;
         if (!settled) {
           if (members.length > MAXP && room < 20) { const old = ch; ch = null; sb.removeChannel(old).then(connect); return; }
@@ -153,7 +154,7 @@
       ch.subscribe(status => {
         if (closed || S !== me) return;
         $('mpMsg').textContent = 'Realtime: ' + status;
-        if (status === 'SUBSCRIBED') { ch.track({ joinedAt, info }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
+        if (status === 'SUBSCRIBED') { Promise.resolve(ch.track({ joinedAt, info })).then(r => { $('mpMsg').textContent = 'track: ' + r; }, e => { $('mpMsg').textContent = 'track error ' + e; }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') flash('Could not reach the realtime server', 6000);
         else if (status === 'CLOSED') { flash('Disconnected from the server', 6000); me.closed = true; }
       });
