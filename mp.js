@@ -105,6 +105,9 @@
     }
     function sendMap() { lastMap = performance.now(); send('map', { map: A.mapInfo(), mapVer: A.mapVer }); }
     function hostTick() {
+      try { hostTick2(); } catch (e) { console.error('hostTick', e && e.stack || e); }
+    }
+    function hostTick2() {
       A.tick();
       const snap = A.snapshot(), evs = A.drainEvents() || [];
       if (me.mapVer !== snap.mapVer) { me.map = A.mapInfo(); me.mapVer = snap.mapVer; buildBg(); sendMap(); }
@@ -147,6 +150,7 @@
       });
       ch.subscribe(status => {
         if (closed || S !== me) return;
+        console.log('rt status', status);
         if (status === 'SUBSCRIBED') { ch.track({ joinedAt, info }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') flash('Could not reach the realtime server', 6000);
         else if (status === 'CLOSED') { flash('Disconnected from the server', 6000); me.closed = true; }
