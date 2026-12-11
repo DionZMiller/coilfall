@@ -23,9 +23,9 @@
 
   // bot skill levels: how often a bot thinks, how often it blunders, how far it looks ahead, whether it hunts / dodges head-ons
   const LEVELS = {
-    easy: { think: .45, blunder: .12, flood: 10, hunt: 0, headon: false, noise: 14, use: 0 },
+    easy: { think: .35, blunder: .2, flood: 6, hunt: 0, headon: false, noise: 18, use: 0 },
     medium: { think: .85, blunder: .03, flood: 22, hunt: .1, headon: true, noise: 6, use: .35 },
-    hard: { think: 1, blunder: 0, flood: 36, hunt: .35, headon: true, noise: 3, use: 1 },
+    hard: { think: 1, blunder: 0, flood: 40, hunt: .5, headon: true, noise: 2, use: 1 },
   };
   const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
   const key = (x, y) => y * W + x;
@@ -170,6 +170,7 @@
       if (p.cells.length > 1 && dx === -p.dir.x && dy === -p.dir.y) return; // no U-turns
       p.next = { x: dx, y: dy };
     }
+    setGod(id, on) { const p = this.players.get(id); if (p) p.god = !!on; } // practice-only invulnerability: walls hold you back, bodies pass through
     setBoost(id, on) { const p = this.players.get(id); if (p) p.boost = !!on; }
     usePower(id, kind) {
       const p = this.players.get(id);
@@ -371,7 +372,7 @@
       for (const p of alive) {
         if (!(p.cells.length > 1 && p.next.x === -p.dir.x && p.next.y === -p.dir.y)) p.dir = p.next;
         const h = p.cells[0], nx = h.x + p.dir.x, ny = h.y + p.dir.y;
-        const shielded = this.tickNo < p.shieldUntil, ghost = p.fx.ghost > 0;
+        const god = !!p.god, shielded = this.tickNo < p.shieldUntil || god, ghost = p.fx.ghost > 0 || god;
         const plan = { p, nx, ny, die: false, killer: null, hold: false };
         if (this.isWall(nx, ny)) { if (shielded) plan.hold = true; else plan.die = true; }
         else {
@@ -384,7 +385,7 @@
       const targets = new Map();
       plans.forEach(pl => { if (pl.die || pl.hold) return; const k2 = key(pl.nx, pl.ny); (targets.get(k2) || targets.set(k2, []).get(k2)).push(pl); });
       targets.forEach(list => {
-        const real = list.filter(pl => !(this.tickNo < pl.p.shieldUntil) && !(pl.p.fx.ghost > 0));
+        const real = list.filter(pl => !(this.tickNo < pl.p.shieldUntil) && !(pl.p.fx.ghost > 0) && !pl.p.god);
         if (real.length < 2) return;
         real.sort((a, b) => b.p.cells.length - a.p.cells.length);
         const top = real[0];

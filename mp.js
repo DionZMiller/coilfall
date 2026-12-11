@@ -66,7 +66,7 @@
     showScreen('mp'); $('mpMsg').textContent = kind === 'bots' ? '' : 'Connecting…';
     if (kind === 'bots') {
       const A = S.arena = new Arena({ mode: 'bots', roundSeconds: 180, botLevel: window.botLevel || 'medium' });
-      S.myId = 'me'; A.addPlayer('me', myInfo()); A.fillBots(10);
+      S.myId = 'me'; A.addPlayer('me', myInfo()); A.setGod('me', godMode); A.fillBots(10);
       S.map = A.mapInfo(); S.mapVer = A.mapVer; buildBg();
       S.timer = setInterval(() => { A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
       onSnap(A.snapshot());
@@ -165,6 +165,7 @@
     }
     connect();
   }
+  window.mpSetGod = on => { if (S && S.kind === 'bots' && S.arena) S.arena.setGod(S.myId, on); }; // Bot Practice only, never an online room
   $('mpExit').onclick = () => { stopMP(); showScreen('menu'); };
 
   function onSnap(snap) {

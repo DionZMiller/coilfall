@@ -253,7 +253,7 @@
   $('adCoins3').onclick=()=>{coins+=1000000;save();$('coins').textContent=coins;adm$('+1,000,000 coins · total '+coins);};
   $('adItems').onclick=()=>{grantAdminItems();adm$('admin items unlocked: Glitch + Root skins, Admin Halo, Visor, Data Cable, Antenna');};
   $('adReset').onclick=()=>{got={};stats=Object.assign({fruits:0,veggies:0,kills:0,deaths:0,games:0,wins:0,maxLen:3,power:0,bestScore:0});saveStats();adm$('trophies and stats reset');};
-  $('adGod').onclick=()=>{godMode=!godMode;$('adGod').textContent='God mode: '+(godMode?'ON':'OFF');adm$(godMode?'god mode on (solo): walls and bodies cannot hurt you':'god mode off');};
+  $('adGod').onclick=()=>{godMode=!godMode;window.mpSetGod&&mpSetGod(godMode);$('adGod').textContent='God mode: '+(godMode?'ON':'OFF');adm$(godMode?'god mode on (solo + bot practice): walls and bodies cannot hurt you':'god mode off');};
   $('adGrow').onclick=()=>{if(screenMode!=='single'){adm$('start a Single Player game first');return;}grow+=20;adm$('+20 length queued');};
   $('adStock').onclick=()=>{INV_KINDS.forEach(k=>inv[k]=9);updateInv();adm$('every power-up stocked x9 (solo)');};
   $('adVeg').onclick=()=>{foods=foods.filter(f=>SPR[f.kind].pts>=0);adm$('veggies cleared (solo)');};
