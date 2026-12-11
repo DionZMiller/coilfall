@@ -71,8 +71,10 @@
       S.timer = setInterval(() => { A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
       onSnap(A.snapshot());
     } else if (kind === 'online' && window.SB && SB.ready) {
+      $('mpMsg').textContent = 'Connecting (realtime)…';
       joinRealtime();
     } else {
+      $('mpMsg').textContent = 'Connecting (ws; SB ready=' + !!(window.SB && SB.ready) + ', supabase=' + typeof window.supabase + ')…';
       const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
       ws.onopen = () => ws.send(JSON.stringify(Object.assign({ t: 'join', mode: kind, botLevel: window.botLevel, token: Account.token() || undefined }, myInfo())));
       ws.onmessage = e => {
@@ -150,7 +152,7 @@
       });
       ch.subscribe(status => {
         if (closed || S !== me) return;
-        console.log('rt status', status);
+        $('mpMsg').textContent = 'Realtime: ' + status;
         if (status === 'SUBSCRIBED') { ch.track({ joinedAt, info }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') flash('Could not reach the realtime server', 6000);
         else if (status === 'CLOSED') { flash('Disconnected from the server', 6000); me.closed = true; }
