@@ -29,7 +29,7 @@
   $('lvlBack').onclick=()=>{$('lvlPick').hidden=true;$('modes').hidden=false;};
   document.querySelectorAll('#lvlPick [data-l]').forEach(b=>b.onclick=()=>{window.botLevel=b.dataset.l;localStorage.setItem('snakeBotLvl',b.dataset.l);$('lvlPick').hidden=true;if(pendingMode==='local')goLocal();else window.startMP&&startMP('bots');});
   window.botLevel=localStorage.getItem('snakeBotLvl')||'medium';
-  $('modeOnline').onclick=()=>{if(needServer())return;$('menuNote').textContent='';window.startMP&&startMP('online');};
+  $('modeOnline').onclick=()=>{if(!(window.SB&&SB.ready)&&needServer())return;$('menuNote').textContent='';window.startMP&&startMP('online');};
   $('modeBots').onclick=()=>pickLevel('bots');
   $('modeLocal').onclick=()=>{if(needServer())return;pickLevel('local');};
   async function goLocal(){
@@ -51,66 +51,84 @@
   const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor'];
   const collect=()=>{const d={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)d[k]=v;});return d;};
   const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
-  const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser');
-  const admin=()=>localStorage.getItem('snakeAdmin')==='1'&&!!token();
+  const sb=window.SB&&SB.client;
+  const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser'),uid=()=>localStorage.getItem('snakeUid');
+  const admin=()=>false; // the old server-side admin panel does not apply to Supabase accounts
   window.Account={token,user,admin};
+  const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush'].forEach(k=>localStorage.removeItem(k));
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
   refreshAcct();
+  if(sb)sb.auth.onAuthStateChange((ev,s)=>{if(s&&localStorage.getItem('snakeUid')===s.user.id)localStorage.setItem('snakeToken',s.access_token);if(ev==='SIGNED_OUT'&&token()){clearSession();refreshAcct();}});
 
   let authMode='login';
   function setAuthMode(m){authMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
     $('authTitle').textContent=m==='login'?'Log in':'Sign up';$('authGo').textContent=m==='login'?'Log in':'Create account';$('authErr').textContent='';
+    $('authName').hidden=m!=='signup';
     $('authPass').autocomplete=m==='login'?'current-password':'new-password';
-    $('authNote').textContent=m==='signup'?'Usernames are unique. Your current coins, skins and trophies move to the new account.':'Accounts save your coins, skins, hats and trophies on the game server.';}
+    $('authNote').textContent=m==='signup'?'Usernames are unique. Your current coins, skins and trophies move to the new account.':'Accounts save your coins, skins, hats and trophies online.';}
   $('tabLogin').onclick=()=>setAuthMode('login');$('tabSignup').onclick=()=>setAuthMode('signup');
-  $('acctBtn').onclick=()=>{if(user()){renderProfile();openModal('profModal');}else{setAuthMode('login');$('authErr').textContent=protoFile?'Accounts need the game server (node server.js, then open http://localhost:3000).':'';openModal('authModal');}};
+  $('acctBtn').onclick=()=>{if(user()){renderProfile();openModal('profModal');}else{setAuthMode('login');$('authErr').textContent=sb?'':'Accounts are not configured yet (missing Supabase key in assets/sb.js).';openModal('authModal');}};
   async function submitAuth(){
-    const username=$('authUser').value.trim(),password=$('authPass').value;
-    if(protoFile){$('authErr').textContent='Accounts need the game server: run node server.js';return;}
+    if(!sb){$('authErr').textContent='Accounts are not configured yet';return;}
+    const email=$('authUser').value.trim(),password=$('authPass').value,username=$('authName').value.trim();
     $('authErr').textContent='…';
     try{
-      const body=authMode==='signup'?{username,password,data:collect()}:{username,password};
-      const r=await fetch('/api/'+(authMode==='signup'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-      const j=await r.json();
-      if(!r.ok){$('authErr').textContent=j.error||'Something went wrong';return;}
-      localStorage.setItem('snakeToken',j.token);localStorage.setItem('snakeUser',j.username);localStorage.setItem('snakeAdmin',j.admin?'1':'0');
-      if(authMode==='login'&&j.data&&Object.keys(j.data).length)applySave(j.data);
+      let session;
+      if(authMode==='signup'){
+        if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){$('authErr').textContent='Username: 3-16 letters, numbers or _';return;}
+        const av=await sb.rpc('username_available',{name:username});
+        if(av.error){$('authErr').textContent=av.error.message;return;}
+        if(!av.data){$('authErr').textContent='That username is taken';return;}
+        const r=await sb.auth.signUp({email,password,options:{data:{username,save:collect()}}});
+        if(r.error){$('authErr').textContent=r.error.message;return;}
+        if(!r.data.session){$('authErr').textContent='Check your email to confirm the account, then log in.';return;}
+        session=r.data.session;
+      }else{
+        const r=await sb.auth.signInWithPassword({email,password});
+        if(r.error){$('authErr').textContent=r.error.message;return;}
+        session=r.data.session;
+      }
+      const pr=await sb.from('profiles').select('username,data').eq('id',session.user.id).single();
+      if(pr.error){$('authErr').textContent=pr.error.message;return;}
+      localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);
+      if(authMode==='login'&&pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
+      localStorage.setItem('snakeLastPush',JSON.stringify(collect()));
       sessionStorage.setItem('snakeSynced','1');
       location.reload();
-    }catch(e){$('authErr').textContent='Could not reach the server';}
+    }catch(e){$('authErr').textContent='Could not reach Supabase';}
   }
   $('authGo').onclick=submitAuth;
-  [$('authUser'),$('authPass')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
+  [$('authUser'),$('authPass'),$('authName')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
   async function logout(){
-    try{await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+token()}});}catch(e){}
-    ['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));KEYS.forEach(k=>localStorage.removeItem(k));location.reload();
+    try{if(sb)await sb.auth.signOut();}catch(e){}
+    clearSession();KEYS.forEach(k=>localStorage.removeItem(k));location.reload();
   }
   $('profLogout').onclick=logout;
   // keep the account save in sync: push local changes quickly, flush when leaving, never overwrite unsynced local progress
-  const pushNow=async(keep)=>{
-    if(!token()||protoFile)return;
+  const pushNow=async()=>{
+    if(!sb||!token()||!uid())return;
     const cur=JSON.stringify(collect());
-    try{const r=await fetch('/api/data',{method:'PUT',keepalive:!!keep,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({data:collect()})});
-      if(r.ok)localStorage.setItem('snakeLastPush',cur);
-      else if(r.status===401){['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));refreshAcct();toast('Session expired · log in again');}
+    try{const r=await sb.from('profiles').update({data:collect()}).eq('id',uid());
+      if(!r.error)localStorage.setItem('snakeLastPush',cur);
+      else if(r.status===401){clearSession();refreshAcct();toast('Session expired · log in again');}
     }catch(e){}
   };
   window.pushSave=pushNow;
   (async function sync(){
-    if(!token()||protoFile)return;
+    if(!sb||!token())return;
     const unsynced=localStorage.getItem('snakeLastPush')!==JSON.stringify(collect());
     if(unsynced&&localStorage.getItem('snakeLastPush')!==null){await pushNow();}  // local changes the server has not seen yet: keep them
     else if(!sessionStorage.getItem('snakeSynced')){
-      try{const r=await fetch('/api/data',{headers:{Authorization:'Bearer '+token()}});
-        if(r.status===401){['snakeToken','snakeUser','snakeAdmin'].forEach(k=>localStorage.removeItem(k));refreshAcct();return;}
-        const j=await r.json();sessionStorage.setItem('snakeSynced','1');localStorage.setItem('snakeAdmin',j.admin?'1':'0');refreshAcct();
-        if(j.data&&Object.keys(j.data).length){applySave(j.data);localStorage.setItem('snakeLastPush',JSON.stringify(collect()));location.reload();return;}
+      try{const r=await sb.from('profiles').select('data').eq('id',uid()).single();
+        if(r.error&&r.status===401){clearSession();refreshAcct();return;}
+        sessionStorage.setItem('snakeSynced','1');
+        if(r.data&&r.data.data&&Object.keys(r.data.data).length){applySave(r.data.data);localStorage.setItem('snakeLastPush',JSON.stringify(collect()));location.reload();return;}
       }catch(e){}
     }
     sessionStorage.setItem('snakeSynced','1');
     setInterval(()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow();},2000);
-    addEventListener('pagehide',()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow(true);});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow(true);});
+    addEventListener('pagehide',()=>{if(localStorage.getItem('snakeLastPush')!==JSON.stringify(collect()))pushNow();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();});
   })();
 
   // ---------- trophies ----------

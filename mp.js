@@ -70,6 +70,8 @@
       S.map = A.mapInfo(); S.mapVer = A.mapVer; buildBg();
       S.timer = setInterval(() => { A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
       onSnap(A.snapshot());
+    } else if (kind === 'online' && window.SB && SB.ready) {
+      joinRealtime();
     } else {
       const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
       ws.onopen = () => ws.send(JSON.stringify(Object.assign({ t: 'join', mode: kind, botLevel: window.botLevel, token: Account.token() || undefined }, myInfo())));
@@ -86,6 +88,72 @@
       ws.onerror = () => flash('Could not reach the game server', 6000);
     }
   };
+
+  // ---------- Supabase Realtime: the longest-present player hosts the Arena and broadcasts snapshots ----------
+  function joinRealtime() {
+    const sb = SB.client, MAXP = 10, myId = Math.random().toString(16).slice(2, 10), joinedAt = Date.now(), info = myInfo();
+    const me = S; let ch = null, room = 0, settled = false, A = null, lastMap = 0, closed = false;
+    S.myId = myId;
+    const send = (event, payload) => { try { ch && ch.send({ type: 'broadcast', event, payload }); } catch (e) { } };
+    S.ws = { readyState: 1, send: str => { if (!A) { try { send('in', Object.assign({ id: myId }, JSON.parse(str))); } catch (e) { } } }, close() { closed = true; stopHosting(); if (ch) sb.removeChannel(ch); ch = null; } };
+    function stopHosting() { if (A) { clearInterval(me.timer); A = null; delete me.arena; } }
+    function reconcile(members) {
+      const ids = new Set(members.map(m => m.id)); let changed = false;
+      members.forEach(m => { if (!A.players.has(m.id)) { A.addPlayer(m.id, m.info, false); changed = true; } });
+      [...A.players.values()].forEach(p => { if (!p.isBot && !ids.has(p.id)) { A.removePlayer(p.id); changed = true; } });
+      if (changed) A.fillBots(0);
+    }
+    function sendMap() { lastMap = performance.now(); send('map', { map: A.mapInfo(), mapVer: A.mapVer }); }
+    function hostTick() {
+      A.tick();
+      const snap = A.snapshot(), evs = A.drainEvents() || [];
+      if (me.mapVer !== snap.mapVer) { me.map = A.mapInfo(); me.mapVer = snap.mapVer; buildBg(); sendMap(); }
+      onSnap(snap); evs.forEach(onEvent);
+      send('snap', snap); if (evs.length) send('ev', { evs });
+      if (performance.now() - lastMap > 3000) sendMap();
+    }
+    function becomeHost(members) {
+      if (!A) {
+        A = me.arena = new Arena({ maxPlayers: MAXP, roundSeconds: 180, mode: 'online' });
+        me.map = A.mapInfo(); me.mapVer = A.mapVer; buildBg();
+        me.timer = setInterval(hostTick, TICK_MS);
+      }
+      reconcile(members);
+    }
+    function connect() {
+      room++;
+      ch = sb.channel('coilfall:online-' + room, { config: { broadcast: { self: false }, presence: { key: myId } } });
+      ch.on('broadcast', { event: 'in' }, ({ payload: m }) => {
+        if (!A || !m || typeof m.id !== 'string') return;
+        if (m.t === 'dir') { const dx = Number(m.dx), dy = Number(m.dy); if (Number.isFinite(dx) && Number.isFinite(dy)) A.setDir(m.id, Math.sign(dx), Math.sign(dy)); }
+        else if (m.t === 'boost') A.setBoost(m.id, !!m.on);
+        else if (m.t === 'use' && typeof m.kind === 'string' && m.kind.length <= 32) A.usePower(m.id, m.kind);
+        else if (m.t === 'hello') sendMap();
+      });
+      ch.on('broadcast', { event: 'snap' }, ({ payload }) => { if (!A && S === me && me.bg) onSnap(payload); });
+      ch.on('broadcast', { event: 'ev' }, ({ payload }) => { if (!A && S === me && payload && payload.evs) payload.evs.forEach(onEvent); });
+      ch.on('broadcast', { event: 'map' }, ({ payload }) => { if (!A && S === me && payload && payload.map && payload.mapVer !== me.mapVer) { me.map = payload.map; me.mapVer = payload.mapVer; buildBg(); } });
+      ch.on('presence', { event: 'sync' }, () => {
+        if (closed || S !== me) return;
+        const members = Object.entries(ch.presenceState()).map(([id, v]) => Object.assign({ id }, v[0])).filter(m => m.info);
+        if (!members.some(m => m.id === myId)) return;
+        if (!settled) {
+          if (members.length > MAXP && room < 20) { const old = ch; ch = null; sb.removeChannel(old).then(connect); return; }
+          settled = true; flash('Joined online-' + room, 2500);
+        }
+        members.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+        if (members[0].id === myId) becomeHost(members);
+        else { const was = !!A; stopHosting(); if (was || !me.bg) send('in', { id: myId, t: 'hello' }); }
+      });
+      ch.subscribe(status => {
+        if (closed || S !== me) return;
+        if (status === 'SUBSCRIBED') { ch.track({ joinedAt, info }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') flash('Could not reach the realtime server', 6000);
+        else if (status === 'CLOSED') { flash('Disconnected from the server', 6000); me.closed = true; }
+      });
+    }
+    connect();
+  }
   $('mpExit').onclick = () => { stopMP(); showScreen('menu'); };
 
   function onSnap(snap) {

@@ -185,7 +185,8 @@
 <div id="authModal" class="modal" hidden><div class="panel">
   <h2 style="margin:0;font-size:18px" id="authTitle">Log in</h2>
   <div class="tabs"><button class="btn on" id="tabLogin">Log in</button><button class="btn" id="tabSignup">Sign up</button></div>
-  <input class="field" id="authUser" placeholder="username (3-16 letters/numbers)" autocomplete="username" maxlength="16">
+  <input class="field" id="authUser" placeholder="email" type="email" autocomplete="email">
+  <input class="field" id="authName" placeholder="username (3-16 letters/numbers)" autocomplete="username" maxlength="16" hidden>
   <input class="field" id="authPass" type="password" placeholder="password (6+ characters)" autocomplete="current-password">
   <div class="errmsg" id="authErr"></div>
   <button class="btn" id="authGo">Log in</button>
@@ -1312,6 +1313,8 @@ document.getElementById('closeSet').onclick=e=>{openSettings(false);e.currentTar
 
 reset();requestAnimationFrame(loop);
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/sb.js"></script>
 <script src="arena.js"></script>
 <script src="assets/content.js"></script>
 <script src="assets/ui.js"></script>
