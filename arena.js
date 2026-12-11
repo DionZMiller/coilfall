@@ -74,14 +74,6 @@
         for (const [cx, cy] of [[8, 8], [56, 8], [8, 56], [56, 56]]) disc(g, cx, cy, 3.2, 2);
         for (const [x, y] of [[22, 22], [40, 22], [22, 40], [40, 40]]) block(g, x, y, 2, 2, 3);
       } },
-    { id: 'maze', name: 'Hedge Maze', build(g) { // a real maze of hedges with a few shortcuts
-        border(g);
-        const L = 31, lg = Array.from({ length: L }, () => new Uint8Array(L).fill(1));
-        const carve = (x, y) => { lg[y][x] = 0; for (const [dx, dy] of shuffle([[2, 0], [-2, 0], [0, 2], [0, -2]])) { const nx = x + dx, ny = y + dy; if (nx > 0 && ny > 0 && nx < L - 1 && ny < L - 1 && lg[ny][nx] === 1) { lg[y + dy / 2][x + dx / 2] = 0; carve(nx, ny); } } };
-        carve(1, 1);
-        for (let k = 0; k < 70; k++) { const x = 1 + rnd(L - 2), y = 1 + rnd(L - 2); if (lg[y][x] === 1 && ((x % 2 === 0) !== (y % 2 === 0))) lg[y][x] = 0; }
-        for (let ly = 0; ly < L; ly++) for (let lx = 0; lx < L; lx++) if (lg[ly][lx]) block(g, 1 + lx * 2, 1 + ly * 2, 2, 2, 3);
-      } },
     { id: 'islands', name: 'Island Hop', build(g) { // water everywhere, seven islands joined by bridges
         border(g);
         for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) g[key(x, y)] = 2;

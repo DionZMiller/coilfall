@@ -2,7 +2,7 @@
 
 ## Simulation (`arena.js`)
 - 64×64 grid, 8 ticks/s, one `Arena` per room. Rounds last `roundSeconds` (default 180), then a 10 s results phase, then the next map in rotation.
-- Maps (`halls`, `pillars`, `rings`, `cross`, `maze`, `islands`, `spiral`, `colosseum`) are built procedurally; stone, water and hedge are all deadly.
+- Maps (`halls`, `pillars`, `rings`, `cross`, `islands`, `spiral`, `colosseum`) are built procedurally; stone, water and hedge are all deadly.
 - Snakes: no U-turns, one axis per input, boost never shrinks below 3 cells, 3 s respawn with a 3 s shield.
 - Items: fruits grow, veggies shrink; power-ups are `shield` (applied at once) and `surge`, `magnet`, `ghost`, `feast` (kept in inventory, used with `usePower`).
 - Bots have three levels (`easy`, `medium`, `hard`) varying think rate, blunder rate, flood-fill lookahead, hunting and head-on dodging.
