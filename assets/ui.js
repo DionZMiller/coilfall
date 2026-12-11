@@ -58,7 +58,15 @@
   const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush'].forEach(k=>localStorage.removeItem(k));
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
   refreshAcct();
-  if(sb)sb.auth.onAuthStateChange((ev,s)=>{if(s&&localStorage.getItem('snakeUid')===s.user.id)localStorage.setItem('snakeToken',s.access_token);if(ev==='SIGNED_OUT'&&token()){clearSession();refreshAcct();}});
+  if(sb)sb.auth.onAuthStateChange((ev,s)=>{
+    if(ev==='SIGNED_IN'&&s&&!uid()){ // arrived from the email-confirmation link: finish the login
+      setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data').eq('id',s.user.id).single();
+        if(pr.error)return;
+        localStorage.setItem('snakeToken',s.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',s.user.id);
+        if(pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
+        localStorage.setItem('snakeLastPush',JSON.stringify(collect()));sessionStorage.setItem('snakeSynced','1');
+        history.replaceState(null,'',location.pathname+location.search);location.reload();},0);return;}
+    if(s&&localStorage.getItem('snakeUid')===s.user.id)localStorage.setItem('snakeToken',s.access_token);if(ev==='SIGNED_OUT'&&token()){clearSession();refreshAcct();}});
 
   let authMode='login';
   function setAuthMode(m){authMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
@@ -79,7 +87,7 @@
         const av=await sb.rpc('username_available',{name:username});
         if(av.error){$('authErr').textContent=av.error.message;return;}
         if(!av.data){$('authErr').textContent='That username is taken';return;}
-        const r=await sb.auth.signUp({email,password,options:{data:{username,save:collect()}}});
+        const r=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{username,save:collect()}}});
         if(r.error){$('authErr').textContent=r.error.message;return;}
         if(!r.data.session){$('authErr').textContent='Check your email to confirm the account, then log in.';return;}
         session=r.data.session;
