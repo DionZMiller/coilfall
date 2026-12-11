@@ -71,10 +71,8 @@
       S.timer = setInterval(() => { A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
       onSnap(A.snapshot());
     } else if (kind === 'online' && window.SB && SB.ready) {
-      $('mpMsg').textContent = 'Connecting (realtime)…';
       joinRealtime();
     } else {
-      $('mpMsg').textContent = 'Connecting (ws; SB ready=' + !!(window.SB && SB.ready) + ', supabase=' + typeof window.supabase + ')…';
       const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
       ws.onopen = () => ws.send(JSON.stringify(Object.assign({ t: 'join', mode: kind, botLevel: window.botLevel, token: Account.token() || undefined }, myInfo())));
       ws.onmessage = e => {
@@ -97,7 +95,7 @@
     const me = S; let ch = null, room = 0, settled = false, A = null, lastMap = 0, closed = false;
     S.myId = myId;
     const send = (event, payload) => { try { ch && ch.send({ type: 'broadcast', event, payload }); } catch (e) { } };
-    S.ws = { readyState: 1, send: str => { if (!A) { try { send('in', Object.assign({ id: myId }, JSON.parse(str))); } catch (e) { } } }, close() { closed = true; stopHosting(); if (ch) sb.removeChannel(ch); ch = null; } };
+    S.ws = { readyState: 1, send: str => { if (!A) { try { send('in', Object.assign({ id: myId }, JSON.parse(str))); } catch (e) { } } }, close() { closed = true; document.removeEventListener('visibilitychange', trackMe); stopHosting(); if (ch) sb.removeChannel(ch); ch = null; } };
     function stopHosting() { if (A) { clearInterval(me.timer); A = null; delete me.arena; } }
     function reconcile(members) {
       const ids = new Set(members.map(m => m.id)); let changed = false;
@@ -125,6 +123,8 @@
       }
       reconcile(members);
     }
+    const trackMe = () => { if (ch && !closed) ch.track({ joinedAt, info, vis: !document.hidden }); };
+    document.addEventListener('visibilitychange', trackMe);
     function connect() {
       room++;
       ch = sb.channel('coilfall:online-' + room, { config: { broadcast: { self: false }, presence: { key: myId } } });
@@ -141,20 +141,19 @@
       ch.on('presence', { event: 'sync' }, () => {
         if (closed || S !== me) return;
         const members = Object.entries(ch.presenceState()).map(([id, v]) => Object.assign({ id }, v[0])).filter(m => m.info);
-        $('mpMsg').textContent = 'Realtime sync: ' + members.length + ' members, raw ' + Object.keys(ch.presenceState()).length;
         if (!members.some(m => m.id === myId)) return;
         if (!settled) {
           if (members.length > MAXP && room < 20) { const old = ch; ch = null; sb.removeChannel(old).then(connect); return; }
           settled = true; flash('Joined online-' + room, 2500);
         }
-        members.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+        // visible tabs host first (a hidden tab's timers are throttled by the browser), then the longest-present player
+        members.sort((a, b) => (b.vis === true) - (a.vis === true) || a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
         if (members[0].id === myId) becomeHost(members);
         else { const was = !!A; stopHosting(); if (was || !me.bg) send('in', { id: myId, t: 'hello' }); }
       });
       ch.subscribe(status => {
         if (closed || S !== me) return;
-        $('mpMsg').textContent = 'Realtime: ' + status;
-        if (status === 'SUBSCRIBED') { Promise.resolve(ch.track({ joinedAt, info })).then(r => { $('mpMsg').textContent = 'track: ' + r; }, e => { $('mpMsg').textContent = 'track error ' + e; }); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
+        if (status === 'SUBSCRIBED') { trackMe(); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') flash('Could not reach the realtime server', 6000);
         else if (status === 'CLOSED') { flash('Disconnected from the server', 6000); me.closed = true; }
       });
