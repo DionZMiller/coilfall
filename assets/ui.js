@@ -53,21 +53,22 @@
   const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
   const sb=window.SB&&SB.client;
   const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser'),uid=()=>localStorage.getItem('snakeUid');
-  const admin=()=>false; // the old server-side admin panel does not apply to Supabase accounts
+  const admin=()=>localStorage.getItem('snakeAdmin')==='1'&&!!token();
   window.Account={token,user,admin};
   const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush'].forEach(k=>localStorage.removeItem(k));
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
   refreshAcct();
   if(sb)sb.auth.onAuthStateChange((ev,s)=>{
     if(ev==='SIGNED_IN'&&s&&!uid()){ // arrived from the email-confirmation link: finish the login
-      setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data').eq('id',s.user.id).single();
+      setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data,is_admin').eq('id',s.user.id).single();
         if(pr.error)return;
-        localStorage.setItem('snakeToken',s.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',s.user.id);
+        localStorage.setItem('snakeToken',s.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',s.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');
         if(pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
         localStorage.setItem('snakeLastPush',JSON.stringify(collect()));sessionStorage.setItem('snakeSynced','1');
         history.replaceState(null,'',location.pathname+location.search);location.reload();},0);return;}
     if(s&&localStorage.getItem('snakeUid')===s.user.id)localStorage.setItem('snakeToken',s.access_token);if(ev==='SIGNED_OUT'&&token()){clearSession();refreshAcct();}});
 
+  if(sb&&token()&&uid())sb.from('profiles').select('is_admin').eq('id',uid()).single().then(r=>{if(r.data){const was=admin();localStorage.setItem('snakeAdmin',r.data.is_admin?'1':'0');if(was!==admin())location.reload();}});
   let authMode='login';
   function setAuthMode(m){authMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
     $('authTitle').textContent=m==='login'?'Log in':'Sign up';$('authGo').textContent=m==='login'?'Log in':'Create account';$('authErr').textContent='';
@@ -96,9 +97,9 @@
         if(r.error){$('authErr').textContent=r.error.message;return;}
         session=r.data.session;
       }
-      const pr=await sb.from('profiles').select('username,data').eq('id',session.user.id).single();
+      const pr=await sb.from('profiles').select('username,data,is_admin').eq('id',session.user.id).single();
       if(pr.error){$('authErr').textContent=pr.error.message;return;}
-      localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);
+      localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');
       if(authMode==='login'&&pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
       localStorage.setItem('snakeLastPush',JSON.stringify(collect()));
       sessionStorage.setItem('snakeSynced','1');
@@ -249,12 +250,12 @@
   $('adVeg').onclick=()=>{foods=foods.filter(f=>SPR[f.kind].pts>=0);adm$('veggies cleared (solo)');};
   $('adShield').onclick=()=>{shield=Math.min(9,shield+3);adm$('+3 shields (solo)');};
   $('adScore').onclick=()=>{score+=1000;update();adm$('+1,000 score (solo)');};
-  const api=async(path,body,method)=>{const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:body?JSON.stringify(body):undefined});let j={};try{j=await r.json();}catch(e){}return {ok:r.ok,j};};
+  const rpc=async(fn,args)=>{const r=await sb.rpc(fn,args||{});return r.error?{ok:false,j:{error:r.error.message}}:{ok:true,j:{data:r.data}};};
   async function loadUsers(){
     const sel=$('gUser');sel.innerHTML='';
-    const r=await api('/api/admin/users',null,'GET');
+    const r=await rpc('admin_list_users');
     if(!r.ok){adm$(r.j.error||'could not load users');return;}
-    r.j.users.forEach(u=>{const o=document.createElement('option');o.value=u;o.textContent=u+(u===user()?' (you)':'');sel.appendChild(o);});
+    (r.j.data||[]).forEach(u=>{const o=document.createElement('option');o.value=u;o.textContent=u+(u===user()?' (you)':'');sel.appendChild(o);});
   }
   function fillItems(){
     const t=$('gType').value,sel=$('gItem');sel.innerHTML='';
@@ -263,17 +264,17 @@
   }
   $('gType').onchange=fillItems;fillItems();$('gRefresh').onclick=loadUsers;
   $('gSendCoins').onclick=async()=>{const n=Math.floor(+$('gCoins').value);if(!(n>0)){adm$('enter a coin amount');return;}
-    const r=await api('/api/admin/gift',{to:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+n+' coins to '+r.j.to:(r.j.error||'failed'));};
-  $('gSendItem').onclick=async()=>{const r=await api('/api/admin/gift',{to:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
-    adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.to:(r.j.error||'failed'));};
-  $('aSend').onclick=async()=>{const t=$('aMsg').value.trim();if(!t){adm$('type a message first');return;}const r=await api('/api/admin/announce',{text:t});adm$(r.ok?'📣 delivered to '+r.j.delivered+' players':(r.j.error||'failed'));if(r.ok)$('aMsg').value='';};
-  $('aSkip').onclick=async()=>{const r=await api('/api/admin/skipround',{});adm$(r.ok?'⏭ skipped the round in '+r.j.rooms+' room(s)':(r.j.error||'failed'));};
+    const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+n+' coins to '+r.j.data:(r.j.error||'failed'));};
+  $('gSendItem').onclick=async()=>{const r=await rpc('admin_gift',{to_name:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
+    adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.data:(r.j.error||'failed'));};
+  $('aSend').onclick=async()=>{const t=$('aMsg').value.trim();if(!t){adm$('type a message first');return;}const r=await rpc('admin_announce',{msg:t});adm$(r.ok?'📣 announced to everyone in online rooms':(r.j.error||'failed'));if(r.ok)$('aMsg').value='';};
+  $('aSkip').onclick=async()=>{const r=await rpc('admin_skip_round');adm$(r.ok?'⏭ round skip sent to online rooms':(r.j.error||'failed'));};
   // gifts sent to me by an admin
   async function checkGifts(){
-    if(!token()||protoFile)return;
+    if(!sb||!token())return;
     try{
-      const r=await fetch('/api/data',{headers:{Authorization:'Bearer '+token()}});if(!r.ok)return;
-      const j=await r.json();if(!j.gifts||!j.gifts.length)return;
+      const r=await sb.rpc('claim_gifts');if(r.error||!r.data||!r.data.length)return;
+      const j={gifts:r.data.map(g=>({from:g.from_name,coins:g.coins,item:g.item}))};
       const lines=[];
       j.gifts.forEach(g=>{
         const bits=[];
@@ -286,7 +287,6 @@
       });
       save();saveHats();saveAcc();$('coins').textContent=coins;
       toast('🎁 '+lines.join(' · '));document.getElementById('toast').style.color='#ffd60a';sfx('hat');
-      await fetch('/api/gifts/ack',{method:'POST',headers:{Authorization:'Bearer '+token()}});
       pushNow();
     }catch(e){}
   }

@@ -151,6 +151,11 @@
         if (members[0].id === myId) becomeHost(members);
         else { const was = !!A; stopHosting(); if (was || !me.bg) send('in', { id: myId, t: 'hello' }); }
       });
+      ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_events' }, ({ new: e }) => {
+        if (S !== me || !e) return;
+        if (e.kind === 'announce' && e.text) onEvent({ t: 'announce', text: e.text });
+        else if (e.kind === 'skip' && A) A.skipRound();
+      });
       ch.subscribe(status => {
         if (closed || S !== me) return;
         if (status === 'SUBSCRIBED') { trackMe(); setTimeout(() => { if (!A && !me.bg) send('in', { id: myId, t: 'hello' }); }, 800); }
