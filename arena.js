@@ -23,9 +23,9 @@
 
   // bot skill levels: how often a bot thinks, how often it blunders, how far it looks ahead, whether it hunts / dodges head-ons
   const LEVELS = {
-    easy: { think: .35, blunder: .2, flood: 6, hunt: 0, headon: false, noise: 18, use: 0 },
-    medium: { think: .85, blunder: .03, flood: 22, hunt: .1, headon: true, noise: 6, use: .35 },
-    hard: { think: 1, blunder: 0, flood: 40, hunt: .5, headon: true, noise: 2, use: 1 },
+    easy: { think: .3, blunder: .3, flood: 5, hunt: 0, headon: false, noise: 24, use: 0 },
+    medium: { think: .55, blunder: .15, flood: 10, hunt: 0, headon: false, noise: 12, use: .2 },
+    hard: { think: .8, blunder: .07, flood: 18, hunt: .1, headon: true, noise: 6, use: .5 },
   };
   const DIRS = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
   const key = (x, y) => y * W + x;
