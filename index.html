@@ -808,8 +808,10 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 function unlockHat(id){
   const fresh=!ownedHats.includes(id);
   if(fresh)ownedHats.push(id);
-  hatId=id;saveHats();coins+=fresh?25:5;save();document.getElementById('coins').textContent=coins;
-  toast('★ '+RAR[HATS[id].rarity].name+' hat found: '+HATS[id].name+(fresh?' (+25 coins)':' (+5 coins)'));
+  const cur=HATS[hatId],better=!cur||RAR[HATS[id].rarity].p<RAR[cur.rarity].p; // a rarer hat you already wear stays on
+  if(better)hatId=id;
+  saveHats();coins+=fresh?25:5;save();document.getElementById('coins').textContent=coins;
+  toast('★ '+RAR[HATS[id].rarity].name+' hat found: '+HATS[id].name+(fresh?' (+25 coins)':' (+5 coins)')+(better?'':' · kept your '+cur.name+' on'));
   document.getElementById('toast').style.color=RAR[HATS[id].rarity].col;
 }
 const HAT_COINS={common:5,uncommon:10,rare:20,epic:40,legendary:80,mythic:200}; // duplicate hats turn into coins
