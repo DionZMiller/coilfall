@@ -10,12 +10,14 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 - **Online multiplayer and accounts now run on Supabase.** Online Multiplayer joins a Supabase Realtime room where the longest-present player hosts the arena and broadcasts snapshots, so it works on static hosting like GitHub Pages. Login is now email and password through Supabase Auth, with coins, skins and trophies saved in a `profiles` table protected by row-level security. Main files: `mp.js`, `assets/ui.js`, `assets/sb.js`, `supabase/migrations/20261211000000_profiles.sql`.
 - **You can pause Bot Practice.** Press P or click the new Pause button in the match bar; the bots and the round clock freeze and a PAUSED overlay shows until you resume. Online rooms can't be paused, since other players share them. Changes are in `mp.js` and `index.html`.
 - **Buttons explain themselves, and the leaderboard is hard to miss.** The four game-mode buttons and the admin tools (God mode, +20 length, shields and so on) now show a one-line description under their label, and nearly every button has a hover tooltip. The in-match leaderboard is larger and bolder, has a gold frame and heading, highlights the top three, and sits above the minimap. The page now keeps its content below the top bar when the bigger buttons wrap it onto two lines, so the Leave and Pause buttons no longer hide behind it. Changes are in `index.html`.
+- **Duskcoil deploys to Vercel.** Single-player and Bot Practice are published as a static site from `main` (`vercel.json`); arena multiplayer still needs `server.js` hosted separately.
 
 ### Changed
 
 - **A rarer hat now stays on when you collect a lesser one.** Picking up a Party Hat while wearing the Halo no longer swaps it. The hat still goes into your collection and pays its coins, and the toast says which hat stayed on. Collecting a rarer hat than the one you wear still equips it. Change is in `unlockHat` in `index.html`.
 - **Bots are a lot easier to kill.** All three bot levels got dumber: they think less often, blunder more, look less far ahead and use fewer power-ups. Medium no longer dodges head-on collisions, and Hard hunts far less. Online rooms use the same tuning after the server restarts. Change is in the `LEVELS` table in `arena.js`.
 - **Bigger buttons, and two cramped maps are gone.** Every button is larger (18px text, taller hit area), the menu mode buttons and power-up slots are bigger too. The wall-heavy Island Hop and Colosseum maps are removed, leaving The Halls, Pillar Plains, Twin Rings, Crossroads and The Spiral. Changes are in `index.html` and `arena.js`.
+- **Duskcoil plays properly on phones.** Snakes turn as soon as your finger moves, online and Bot Practice have a Hold to boost button, tapping a button no longer pauses the game, and the menu and game screens fit a phone (`index.html`, `mp.js`).
 
 ### Removed
 
