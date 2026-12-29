@@ -58,6 +58,7 @@
   Object.entries(EXSKINS).forEach(([id, s]) => { SKINS[id] = Object.assign({ price: 0, hidden: true, packOnly: s.pack }, s); });
   // hats owned from a past visit were dropped by the game before these existed: bring them back
   try { JSON.parse(localStorage.getItem('snakeHats') || '[]').forEach(h => { if (HATS[h] && !ownedHats.includes(h)) ownedHats.push(h); }); } catch (e) {}
+
   window.packExcl = id => !!(HATS[id] && HATS[id].packOnly);
 
   // ---------- more eyewear, neck and tail items (bought in the Wardrobe) ----------
@@ -122,6 +123,17 @@
     rs.onclick = () => { const id = sel.value, all = hmSaved(); delete all[id]; localStorage.setItem('snakeHatMods', JSON.stringify(all)); HATS[id].mods = hmDefault[id]; fill(); sel.value = id; load(); toast(HATS[id].name + ' reset'); };
     sel.onchange = load; box.append(ap, rs); anchor.after(box); load();
   })();
+
+  // cosmetics an admin gave themselves are kept in their own key, so a cloud sync can never take them back
+  try {
+    const gr = JSON.parse(localStorage.getItem('snakeAdminGrants') || '{}'); let ch = false;
+    Object.keys(gr).forEach(type => (gr[type] || []).forEach(id => {
+      if (type === 'skin') { if (SKINS[id] && !owned.includes(id)) { owned.push(id); ch = true; } }
+      else if (type === 'hat') { if (HATS[id] && !ownedHats.includes(id)) { ownedHats.push(id); ch = true; } }
+      else if (ACC[type] && ACC[type][id] && !acc.owned.includes(type + ':' + id)) { acc.owned.push(type + ':' + id); ch = true; }
+    }));
+    if (ch) { save(); saveHats(); saveAcc(); }
+  } catch (e) {}
 
   // ---------- one-off purchases ----------
   const CRATE = 5000, PACK = 2000, MEGA = 8000, VAULT = 50000, ROYAL = 500000;
