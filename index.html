@@ -626,7 +626,7 @@ function applyPU(kind,h,mult){
   else if(kind==='warp')warpT=warpMax=dur();
   else if(kind==='feast'){for(let i=0;i<6;i++)spawn(['apple','apple','orange','grape','banana'][Math.random()*5|0]);}
   else if(kind==='trim'){let n=0;while(snake.length>4&&n<4){snake.pop();n++;}score+=Math.round(5*n*mult*mod('score',1));}
-  else if(kind==='jackpot'){addCoins(12);document.getElementById('coins').textContent=coins;save();for(let i=0;i<3;i++)burst(h.x,h.y,'#ffd60a');}
+  else if(kind==='jackpot'){addCoins(12);document.getElementById('coins').textContent=fmtN(coins);save();for(let i=0;i<3;i++)burst(h.x,h.y,'#ffd60a');}
   else if(kind==='shield')shield=Math.min(Math.max(3,mod('startShield',0)),shield+1);
   else if(kind==='slow')slowT=slowMax=Math.round(8000*mod('pu',1)/(speed*1.8));
   else if(kind==='surge')surgeT=surgeMax=dur();
@@ -666,13 +666,13 @@ function step(){
     burst(h.x,h.y,s.col);sfx(f.kind==='hat'?(f.coins?'buy':'hat'):s.pu?'pu':f.kind==='gold'?'gold':s.pts<0?'poison':'eat'+Math.min(s.pts,4));
     const mult=surgeT>0?2:1;const sBefore=score;
     if(s.pu)addCoins(2);else if(s.pts>0)addCoins(s.pts*mult);
-    save();document.getElementById('coins').textContent=coins;
+    save();document.getElementById('coins').textContent=fmtN(coins);
     if(s.pu){
       score+=Math.round(5*mult*mod('score',1));
       if(f.kind==='shield')applyPU(f.kind,h,mult);
       else{inv[f.kind]=Math.min(9,(inv[f.kind]||0)+1);updateInv();}
     } else if(f.kind==='hat'){
-      if(f.coins){coins+=f.coins;save();document.getElementById('coins').textContent=coins;toast('+'+f.coins+' coins · you already own the '+HATS[f.hat].name);document.getElementById('toast').style.color=RAR[HATS[f.hat].rarity].col;}
+      if(f.coins){coins+=f.coins;save();document.getElementById('coins').textContent=fmtN(coins);toast('+'+f.coins+' coins · you already own the '+HATS[f.hat].name);document.getElementById('toast').style.color=RAR[HATS[f.hat].rarity].col;}
       else unlockHat(f.hat);
     } else {
       score+=s.pts>0?Math.round(s.pts*10*mult*mod('score',1)):-10;if(score<0)score=0;
@@ -750,6 +750,10 @@ function prismRnd(){
 }
 let coins=localStorage.getItem('snakeCoins')===null?30:+localStorage.getItem('snakeCoins'), owned=JSON.parse(localStorage.getItem('snakeOwned')||'["classic"]'), skinId=localStorage.getItem('snakeSkin')||'classic';
 if(!SKINS[skinId]||!owned.includes(skinId))skinId='classic';
+/* short coin counts: 999,999 stays whole, then 1M, 12.5B, 3T, 4.2Qa ... */
+function fmtN(n){n=Math.floor(+n||0);if(n<1e6)return n.toLocaleString('en-US');
+  const S=['M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];let i=0,v=n/1e6;while(v>=1000&&i<S.length-1){v/=1000;i++;}
+  const t=Math.floor(v*10)/10;return (t%1?t.toFixed(1):String(t))+S[i];}
 const save=()=>{localStorage.setItem('snakeCoins',coins);localStorage.setItem('snakeOwned',JSON.stringify(owned));localStorage.setItem('snakeSkin',skinId);};
 function skinC(sk,i,t){
   if(sk===SKINS.creator&&prism.mode==='matrix')return {o:'#00ff41',b:'#040804',l:'#0b3a16',d:'#020402',dd:'#000000',dg:[0,1,2,3].map(k=>(((t/(140+k*47)|0)+i*5+k*3)%2)?'1':'0').join('')};
@@ -856,7 +860,7 @@ function unlockHat(id){
   if(fresh)ownedHats.push(id);
   const cur=HATS[hatId],better=!cur||RAR[HATS[id].rarity].p<RAR[cur.rarity].p; // a rarer hat you already wear stays on
   if(better)hatId=id;
-  saveHats();coins+=fresh?25:5;save();document.getElementById('coins').textContent=coins;
+  saveHats();coins+=fresh?25:5;save();document.getElementById('coins').textContent=fmtN(coins);
   toast('★ '+RAR[HATS[id].rarity].name+' hat found: '+HATS[id].name+(fresh?' (+25 coins)':' (+5 coins)')+(better?'':' · kept your '+cur.name+' on'));
   document.getElementById('toast').style.color=RAR[HATS[id].rarity].col;
 }
@@ -1055,8 +1059,8 @@ function updEd(){updPrismEd();
   ed.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.pt===custom.pattern));
 }
 function renderShop(){
-  document.getElementById('coins').textContent=coins;
-  document.getElementById('wallet').innerHTML='<span class="coin"></span>'+coins+' coins · eat fruit to earn more';
+  document.getElementById('coins').textContent=fmtN(coins);
+  document.getElementById('wallet').innerHTML='<span class="coin"></span>'+fmtN(coins)+' coins · eat fruit to earn more';
   const tb=document.getElementById('tabs');tb.innerHTML='';
   TABS.forEach(([id,name])=>{const b=document.createElement('button');b.className='btn'+(id===shopTab?' on':'');b.textContent=name;
     b.onclick=()=>{shopTab=id;sfx('click');renderShop();b.blur();};tb.appendChild(b);});
@@ -1066,7 +1070,7 @@ buildEditor();buildPrismEd();
 function openShop(o){shopOpen=o;shopEl.hidden=!o;clearInterval(pvTimer);if(o){if(state==='playing')state='paused';renderShop();pvTimer=setInterval(drawPreview,100);}}
 document.getElementById('shopBtn').onclick=e=>{sfx('click');openShop(true);e.currentTarget.blur();};
 document.getElementById('closeShop').onclick=e=>{openShop(false);e.currentTarget.blur();};
-document.getElementById('coins').textContent=coins;
+document.getElementById('coins').textContent=fmtN(coins);
 function draw(t){
   now=t;
   ctx.drawImage(board,0,0);
@@ -1371,8 +1375,8 @@ reset();requestAnimationFrame(loop);
 <script src="assets/sb.js?v=16"></script>
 <script src="arena.js?v=16"></script>
 <script src="assets/content.js?v=16"></script>
-<script src="assets/ui.js?v=16"></script>
-<script src="mp.js?v=16"></script>
+<script src="assets/ui.js?v=17"></script>
+<script src="mp.js?v=17"></script>
 <script>
 /* plain-language descriptions: shown under the button text and as a hover tooltip */
 (function(){const D={

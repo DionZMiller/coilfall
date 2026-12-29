@@ -250,7 +250,7 @@
       if (rank >= 0) {
         const mine = ev.ranking[rank]; Stats.add('games'); if (rank === 0 && mine.score > 0) Stats.add('wins'); Stats.max('bestScore', mine.score);
         const earn = Math.round(mine.score / 100) + (rank === 0 ? 20 : rank < 3 ? 8 : 2) + mine.kills * 2;
-        coins += earn; save(); $('coins').textContent = coins; S.earned = earn;
+        coins += earn; save(); $('coins').textContent = fmtN(coins); S.earned = earn;
         sfx(rank === 0 ? 'hat' : 'buy');
       }
     }

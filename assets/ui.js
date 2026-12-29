@@ -255,8 +255,8 @@
   }
   function openAdmin(){loadUsers();$('adminInfo').textContent='root@duskcoil:~$ logged in as '+(user()||'?')+' · coins '+coins;openModal('adminModal');startRain();}
   $('adminBtn').onclick=openAdmin;$('adminClose').onclick=closeModals;
-  $('adCoins').onclick=()=>{coins+=1000;save();$('coins').textContent=coins;$('adminInfo').textContent='+1,000 coins · total '+coins;};
-  $('adCoins2').onclick=()=>{coins+=10000;save();$('coins').textContent=coins;$('adminInfo').textContent='+10,000 coins · total '+coins;};
+  $('adCoins').onclick=()=>{coins+=1000;save();$('coins').textContent=fmtN(coins);$('adminInfo').textContent='+1,000 coins · total '+coins;};
+  $('adCoins2').onclick=()=>{coins+=10000;save();$('coins').textContent=fmtN(coins);$('adminInfo').textContent='+10,000 coins · total '+coins;};
   $('adCosm').onclick=()=>{setTimeout(()=>pushNow(),50);Object.keys(SKINS).forEach(k=>{if(!owned.includes(k))owned.push(k);});Object.keys(HATS).forEach(k=>{if(!ownedHats.includes(k))ownedHats.push(k);});
     ['eyes','neck','tail'].forEach(sl=>Object.keys(ACC[sl]).forEach(id=>{const k=sl+':'+id;if(!acc.owned.includes(k))acc.owned.push(k);}));save();saveHats();saveAcc();$('adminInfo').textContent='all skins, hats and clothing unlocked';};
   $('adAch').onclick=()=>{ACHS.forEach(a=>{if(!got[a.id])grant(a);});saveStats();pushNow();$('adminInfo').textContent='all '+ACHS.length+' trophies unlocked';};
@@ -269,7 +269,7 @@
     [['eyes','visor'],['neck','cable'],['tail','antenna']].forEach(([sl,id])=>{if(ACC[sl]&&ACC[sl][id]){const k=sl+':'+id;if(!acc.owned.includes(k))acc.owned.push(k);}});
     save();saveHats();saveAcc();
   }
-  $('adCoins3').onclick=()=>{coins+=1000000;save();$('coins').textContent=coins;adm$('+1,000,000 coins · total '+coins);};
+  $('adCoins3').onclick=()=>{coins+=1000000;save();$('coins').textContent=fmtN(coins);adm$('+1,000,000 coins · total '+coins);};
   $('adItems').onclick=()=>{grantAdminItems();adm$('admin items unlocked: Glitch + Root skins, Admin Halo, Visor, Data Cable, Antenna');};
   $('adReset').onclick=()=>{got={};stats=Object.assign({fruits:0,veggies:0,kills:0,deaths:0,games:0,wins:0,maxLen:3,power:0,bestScore:0});saveStats();adm$('trophies and stats reset');};
   $('adGod').onclick=()=>{godMode=!godMode;window.mpSetGod&&mpSetGod(godMode);$('adGod').textContent='God mode: '+(godMode?'ON':'OFF');adm$(godMode?'god mode on (solo + bot practice): walls and bodies cannot hurt you':'god mode off');};
@@ -313,7 +313,7 @@
           else if(ACC[it.type]&&ACC[it.type][it.id]){const k=it.type+':'+it.id;if(!acc.owned.includes(k))acc.owned.push(k);bits.push(ACC[it.type][it.id].name);}}
         lines.push(g.from+' sent you '+bits.join(' + '));
       });
-      save();saveHats();saveAcc();$('coins').textContent=coins;
+      save();saveHats();saveAcc();$('coins').textContent=fmtN(coins);
       toast('🎁 '+lines.join(' · '));document.getElementById('toast').style.color='#ffd60a';sfx('hat');
       pushNow();
     }catch(e){}
