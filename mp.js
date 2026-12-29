@@ -55,6 +55,13 @@
     nameColor: Profile.color(), title: Profile.title(), prism: Object.assign({}, prism, { custom }),
   });
   function flash(msg, ms) { if (S) { S.flash = msg; S.flashUntil = performance.now() + (ms || 2500); } }
+  // pause is offline-only (Bot Practice): the local simulation just stops ticking
+  function togglePause(on) {
+    if (!S || !S.arena) return;
+    S.paused = on === undefined ? !S.paused : !!on;
+    if (S.paused) sendBoost(false);
+    const b = $('mpPause'); if (b) b.textContent = S.paused ? 'Resume' : 'Pause';
+  }
   function stopMP() {
     if (!S) return;
     clearInterval(S.timer); if (S.ws) { try { S.ws.close(); } catch (e) { } }
@@ -64,11 +71,12 @@
     stopMP(); state = 'ready'; boosting = false;
     S = { parts: [], redFlash: 0, kind, myId: null, map: null, snap: null, prev: null, snapT: 0, popups: [], flash: '', flashUntil: 0, deadBy: '', lastLb: 0, mapVer: -1, lastMyLen: 0, cam: { x: W / 2, y: H / 2 }, shake: 0 };
     showScreen('mp'); $('mpMsg').textContent = kind === 'bots' ? '' : 'Connecting…';
+    $('mpPause').hidden = kind !== 'bots'; $('mpPause').textContent = 'Pause';
     if (kind === 'bots') {
       const A = S.arena = new Arena({ mode: 'bots', roundSeconds: 180, botLevel: window.botLevel || 'medium' });
       S.myId = 'me'; A.addPlayer('me', myInfo()); A.setGod('me', godMode); A.fillBots(10);
       S.map = A.mapInfo(); S.mapVer = A.mapVer; buildBg();
-      S.timer = setInterval(() => { A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
+      S.timer = setInterval(() => { if (S.paused) return; A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
       onSnap(A.snapshot());
     } else if (kind === 'online' && window.SB && SB.ready) {
       joinRealtime();
@@ -166,6 +174,7 @@
     connect();
   }
   window.mpSetGod = on => { if (S && S.kind === 'bots' && S.arena) S.arena.setGod(S.myId, on); }; // Bot Practice only, never an online room
+  $('mpPause').onclick = () => { togglePause(); $('mpPause').blur(); };
   $('mpExit').onclick = () => { stopMP(); showScreen('menu'); };
 
   function onSnap(snap) {
@@ -236,6 +245,7 @@
     const m = { arrowup: [0, -1], w: [0, -1], arrowdown: [0, 1], s: [0, 1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] }[k];
     if (m) { e.preventDefault(); sendDir(m[0], m[1]); }
     else if (/^[1-9]$/.test(k)) usePower(INV_KINDS[+k - 1]);
+    else if (k === 'p') togglePause();
     else if (k === 'escape' && !shopOpen) { stopMP(); showScreen('menu'); }
     else if (k === ' ' || k === 'shift') { e.preventDefault(); sendBoost(true); }
   });
@@ -355,6 +365,7 @@
       drawText('You will have a shield for 3 seconds', VIEW * TS / 2, 222, '#9fd0ff', 9);
     }
     if (snap.phase === 'results') drawResults(snap);
+    if (S.paused) { g.fillStyle = 'rgba(15,8,40,.6)'; g.fillRect(0, 0, 400, 400); drawText('PAUSED', 200, 190, '#ffd60a', 22); drawText('Press P or Resume to continue', 200, 218, '#ffeaf2', 11); }
     if (S.closed) { g.fillStyle = 'rgba(15,8,40,.7)'; g.fillRect(0, 0, 400, 400); drawText('Disconnected', 200, 190, '#ff7a85', 18); drawText('Press Leave and try again', 200, 214, '#ffeaf2', 11); }
     drawMinimap(snap, vx, vy, leader, t);
   }
