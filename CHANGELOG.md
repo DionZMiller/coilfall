@@ -14,6 +14,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 
 - **A rarer hat now stays on when you collect a lesser one.** Picking up a Party Hat while wearing the Halo no longer swaps it. The hat still goes into your collection and pays its coins, and the toast says which hat stayed on. Collecting a rarer hat than the one you wear still equips it. Change is in `unlockHat` in `index.html`.
 - **Bots are a lot easier to kill.** All three bot levels got dumber: they think less often, blunder more, look less far ahead and use fewer power-ups. Medium no longer dodges head-on collisions, and Hard hunts far less. Online rooms use the same tuning after the server restarts. Change is in the `LEVELS` table in `arena.js`.
+- **Bigger buttons, and two cramped maps are gone.** Every button is larger (18px text, taller hit area), the menu mode buttons and power-up slots are bigger too. The wall-heavy Island Hop and Colosseum maps are removed, leaving The Halls, Pillar Plains, Twin Rings, Crossroads and The Spiral. Changes are in `index.html` and `arena.js`.
 
 ### Removed
 
