@@ -59,7 +59,8 @@
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
   refreshAcct();
   if(sb)sb.auth.onAuthStateChange((ev,s)=>{
-    if(ev==='SIGNED_IN'&&s&&!uid()){ // arrived from the email-confirmation link: finish the login
+    if(ev==='PASSWORD_RECOVERY'){window.setTimeout(()=>window.openNewPass&&openNewPass(),0);return;}
+    if(ev==='SIGNED_IN'&&s&&!uid()&&!window.SB_RECOVERY){ // arrived from the email-confirmation link: finish the login
       setTimeout(async()=>{const pr=await sb.from('profiles').select('username,data,is_admin,updated_at').eq('id',s.user.id).single();
         if(pr.error)return;
         localStorage.setItem('snakeToken',s.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',s.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');
@@ -71,7 +72,8 @@
   if(sb&&token()&&uid())sb.from('profiles').select('is_admin').eq('id',uid()).single().then(r=>{if(r.data){const was=admin();localStorage.setItem('snakeAdmin',r.data.is_admin?'1':'0');if(was!==admin())location.reload();}});
   let authMode='login';
   function setAuthMode(m){authMode=m;$('tabLogin').classList.toggle('on',m==='login');$('tabSignup').classList.toggle('on',m==='signup');
-    $('authTitle').textContent=m==='login'?'Log in':'Sign up';$('authGo').textContent=m==='login'?'Log in':'Create account';$('authErr').textContent='';
+    $('authForgot').hidden=m!=='login';$('authUser').hidden=m==='newpass';$('authPass').placeholder=m==='newpass'?'new password (6+ characters)':'password (6+ characters)';
+    $('authTitle').textContent=m==='login'?'Log in':m==='newpass'?'Choose a new password':'Sign up';$('authGo').textContent=m==='login'?'Log in':m==='newpass'?'Save new password':'Create account';$('authErr').textContent='';
     $('authName').hidden=m!=='signup';
     $('authPass').autocomplete=m==='login'?'current-password':'new-password';
     $('authNote').textContent=m==='signup'?'Usernames are unique. Your current coins, skins and trophies move to the new account.':'Accounts save your coins, skins, hats and trophies online.';}
@@ -83,6 +85,14 @@
     $('authErr').textContent='…';
     try{
       let session;
+      if(authMode==='newpass'){
+        if(password.length<6){$('authErr').textContent='Password needs 6+ characters';return;}
+        const u=await sb.auth.updateUser({password});
+        if(u.error){$('authErr').textContent=u.error.message;return;}
+        session=(await sb.auth.getSession()).data.session;
+        if(!session){$('authErr').textContent='Link expired, ask for a new one';return;}
+        window.SB_RECOVERY=false;history.replaceState(null,'',location.pathname+location.search);
+      }else
       if(authMode==='signup'){
         if(!/^[A-Za-z0-9_]{3,16}$/.test(username)){$('authErr').textContent='Username: 3-16 letters, numbers or _';return;}
         const av=await sb.rpc('username_available',{name:username});
@@ -100,13 +110,22 @@
       const pr=await sb.from('profiles').select('username,data,is_admin,updated_at').eq('id',session.user.id).single();
       if(pr.error){$('authErr').textContent=pr.error.message;return;}
       localStorage.setItem('snakeToken',session.access_token);localStorage.setItem('snakeUser',pr.data.username);localStorage.setItem('snakeUid',session.user.id);localStorage.setItem('snakeAdmin',pr.data.is_admin?'1':'0');localStorage.setItem('snakeSyncedAt',pr.data.updated_at);
-      if(authMode==='login'&&pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
+      if(authMode!=='signup'&&pr.data.data&&Object.keys(pr.data.data).length)applySave(pr.data.data);
       localStorage.setItem('snakeLastPush',JSON.stringify(collect()));
       sessionStorage.setItem('snakeSynced','1');
       location.reload();
     }catch(e){$('authErr').textContent='Could not reach Supabase';}
   }
   $('authGo').onclick=submitAuth;
+  window.openNewPass=()=>{setAuthMode('newpass');$('authPass').autocomplete='new-password';openModal('authModal');};
+  $('authForgot').onclick=async()=>{
+    const email=$('authUser').value.trim();
+    if(!sb){$('authErr').textContent='Accounts are not configured yet';return;}
+    if(!/^\S+@\S+\.\S+$/.test(email)){$('authErr').textContent='Type your email above first, then press Forgot password';return;}
+    $('authErr').textContent='…';
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+    $('authErr').textContent=r.error?r.error.message:'Check your email for a reset link.';
+  };
   [$('authUser'),$('authPass'),$('authName')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
   async function logout(){
     try{if(sb)await sb.auth.signOut();}catch(e){}
