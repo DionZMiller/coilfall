@@ -303,8 +303,13 @@
     Object.entries(src).forEach(([id,it])=>{const o=document.createElement('option');o.value=id;o.textContent=it.name;sel.appendChild(o);});
   }
   $('gType').onchange=fillItems;fillItems();$('gRefresh').onclick=loadUsers;
-  $('gSendCoins').onclick=async()=>{const n=Math.floor(+$('gCoins').value);if(!(n>0)){adm$('enter a coin amount');return;}
-    const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+n+' coins to '+r.j.data:(r.j.error||'failed'));};
+  // amounts take plain numbers, commas, or k / m / b / t / qa suffixes: 5000000, 5,000,000, 5m, 2.5b
+  const parseAmt=t=>{const m=String(t||'').toLowerCase().replace(/[,\s_]/g,'').match(/^(\d*\.?\d+)(k|m|b|t|qa)?$/);if(!m)return 0;
+    const mul={k:1e3,m:1e6,b:1e9,t:1e12,qa:1e15}[m[2]]||1;return Math.min(1e15,Math.floor(parseFloat(m[1])*mul));};
+  $('gSelf').onclick=()=>{const n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
+    coins+=n;save();$('coins').textContent=fmtN(coins);adm$('+'+fmtN(n)+' coins to you · total '+fmtN(coins));if(window.Stats)Stats.max('coinsMax',coins);};
+  $('gSendCoins').onclick=async()=>{const n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
+    const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+fmtN(n)+' coins to '+r.j.data:(r.j.error||'failed'));};
   $('gSendItem').onclick=async()=>{const r=await rpc('admin_gift',{to_name:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
     adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.data:(r.j.error||'failed'));};
   $('aSend').onclick=async()=>{const t=$('aMsg').value.trim();if(!t){adm$('type a message first');return;}const r=await rpc('admin_announce',{msg:t});adm$(r.ok?'📣 announced to everyone in online rooms':(r.j.error||'failed'));if(r.ok)$('aMsg').value='';};
@@ -318,7 +323,7 @@
       const lines=[];
       j.gifts.forEach(g=>{
         const bits=[];
-        if(g.coins){coins+=g.coins;bits.push('+'+g.coins+' coins');}
+        if(g.coins){const gc=Number(g.coins)||0;coins+=gc;bits.push('+'+fmtN(gc)+' coins');}
         if(g.item){const it=g.item;
           if(it.type==='skin'&&SKINS[it.id]){if(!owned.includes(it.id))owned.push(it.id);bits.push(SKINS[it.id].name+' skin');}
           else if(it.type==='hat'&&HATS[it.id]){if(!ownedHats.includes(it.id))ownedHats.push(it.id);bits.push(HATS[it.id].name);}

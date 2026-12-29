@@ -293,7 +293,7 @@
   </div>
   <h3 class="adh">// gifting</h3>
   <div class="admrow"><select id="gUser"></select><button class="btn" id="gRefresh">↻ Users</button></div>
-  <div class="admrow"><input id="gCoins" type="number" min="1" placeholder="coins to gift"><button class="btn" id="gSendCoins">Gift coins</button></div>
+  <div class="admrow"><input id="gCoins" type="text" inputmode="decimal" autocomplete="off" placeholder="any amount: 5000000, 5m, 2.5b, 1t"><button class="btn" id="gSendCoins">Gift coins</button><button class="btn" id="gSelf">Give myself</button></div>
   <div class="admrow"><select id="gType"><option value="skin">Skin</option><option value="hat">Hat</option><option value="eyes">Eyewear</option><option value="neck">Neck</option><option value="tail">Tail</option></select><select id="gItem"></select><button class="btn" id="gSendItem">Gift item</button></div>
   <h3 class="adh">// server</h3>
   <div class="admrow"><input id="aMsg" maxlength="120" placeholder="announcement to every room"><button class="btn" id="aSend">Announce</button></div>
@@ -1396,7 +1396,7 @@ reset();requestAnimationFrame(loop);
 <script src="assets/sb.js?v=16"></script>
 <script src="arena.js?v=17"></script>
 <script src="assets/content.js?v=16"></script>
-<script src="assets/ui.js?v=18"></script>
+<script src="assets/ui.js?v=19"></script>
 <script src="mp.js?v=19"></script>
 <script src="assets/extras.js?v=1"></script>
 <script>
@@ -1417,7 +1417,7 @@ reset();requestAnimationFrame(loop);
   adCosm:'Own every skin, hat and outfit',adAch:'Complete every trophy',adCreator:'Unlock the Creator hat, skin and extras',
   adItems:'Grant the admin-only items',adReset:'Clear all trophy progress',
   aSkip:'End the current round in every online room',aSend:'Show a message to everyone online',
-  gSendCoins:'Give coins to the selected player',gSendItem:'Give an item to the selected player',gRefresh:'Reload the player list',
+  gSendCoins:'Send the amount to the selected player (any amount, e.g. 5b)',gSelf:'Add the amount straight to your own coins',gSendItem:'Give an item to the selected player',gRefresh:'Reload the player list',
   mpPause:'Freeze the match (or press P)',mpExit:'Leave this match and go back to the menu',
   shopBtn:'Change your hat, skin and outfit',achBtn:'See your trophies and rewards',setBtn:'Sound, game speed and secret codes',
   acctBtn:'Save your progress and play online',codeBtn:'Redeem a secret code'};
