@@ -14,3 +14,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 
 - **A rarer hat now stays on when you collect a lesser one.** Picking up a Party Hat while wearing the Halo no longer swaps it. The hat still goes into your collection and pays its coins, and the toast says which hat stayed on. Collecting a rarer hat than the one you wear still equips it. Change is in `unlockHat` in `index.html`.
 - **Bots are a lot easier to kill.** All three bot levels got dumber: they think less often, blunder more, look less far ahead and use fewer power-ups. Medium no longer dodges head-on collisions, and Hard hunts far less. Online rooms use the same tuning after the server restarts. Change is in the `LEVELS` table in `arena.js`.
+
+### Removed
+
+- **Background music is gone.** The game no longer plays any music. The ♪ track button on the title bar and the Music, Album, Loop list, Auto-play and Repeat song rows in Settings are hidden. Sound effects and their volume controls are unchanged. A `MUSIC_ENABLED` flag in `index.html` turns it back on.
