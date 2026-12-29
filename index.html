@@ -16,7 +16,7 @@
   #fx{min-height:22px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:16px;font-weight:bold;letter-spacing:1px}
   .fx{padding:2px 8px;background:rgba(18,13,46,.85);box-shadow:0 0 0 2px #120d2e}
   .fx.s{color:#9fd0ff}.fx.w{color:#9fe8ff}.fx.g{color:#ffd60a}
-  .btn{font:bold 13px "Courier New",monospace;color:#ffeaf2;background:#34296e;border:0;padding:6px 10px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;
+  .btn{font:bold 18px "Courier New",monospace;color:#ffeaf2;background:#34296e;border:0;padding:12px 18px;min-height:48px;cursor:pointer;text-transform:uppercase;letter-spacing:1px;
     box-shadow:0 -3px 0 0 #120d2e,0 3px 0 0 #120d2e,-3px 0 0 0 #120d2e,3px 0 0 0 #120d2e,inset 0 3px 0 0 #7a5cc4,inset 0 -3px 0 0 #1d1745}
   .btn.on{background:#7a3a7e}
   .btn:hover{background:#5a46a8}.btn:disabled{opacity:.45;cursor:default}
@@ -56,7 +56,7 @@
 
   #inv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
   #inv[hidden]{display:none}
-  .ib{position:relative;width:46px;height:46px;padding:0;border:0;cursor:pointer;background:#34296e;
+  .ib{position:relative;width:64px;height:64px;padding:0;border:0;cursor:pointer;background:#34296e;
     box-shadow:0 -3px 0 0 #120d2e,0 3px 0 0 #120d2e,-3px 0 0 0 #120d2e,3px 0 0 0 #120d2e,inset 0 3px 0 0 #7a5cc4,inset 0 -3px 0 0 #1d1745}
   .ib:hover:not(:disabled){background:#4a3a9a}.ib:disabled{opacity:.35;cursor:default}
   .ib canvas{width:32px;height:32px;image-rendering:pixelated}
@@ -100,7 +100,7 @@
   .big{font:bold 24px "Courier New",monospace;padding:16px 44px;letter-spacing:4px}
   .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;width:min(92vw,540px)}
   .modes[hidden]{display:none}
-  .modes .btn{font-size:16px;padding:18px 12px}
+  .modes .btn{font-size:22px;padding:26px 14px}
   .mapgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;width:min(92vw,520px)}
   button:not(:disabled):hover,.ib:not(:disabled):hover{transform:scale(1.08)}
   button:not(:disabled):active,.ib:not(:disabled):active{transform:scale(.95)}

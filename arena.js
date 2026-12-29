@@ -74,30 +74,12 @@
         for (const [cx, cy] of [[8, 8], [56, 8], [8, 56], [56, 56]]) disc(g, cx, cy, 3.2, 2);
         for (const [x, y] of [[22, 22], [40, 22], [22, 40], [40, 40]]) block(g, x, y, 2, 2, 3);
       } },
-    { id: 'islands', name: 'Island Hop', build(g) { // water everywhere, seven islands joined by bridges
-        border(g);
-        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) g[key(x, y)] = 2;
-        const C = [[14, 14], [49, 14], [14, 49], [49, 49], [31.5, 31.5], [31.5, 10], [31.5, 53]];
-        C.forEach(([cx, cy]) => disc(g, cx, cy, 8.5, 0));
-        [[0, 5], [5, 1], [1, 4], [4, 6], [6, 2], [2, 4], [4, 3], [3, 5], [0, 2], [1, 3]].forEach(([a, b]) => thickLine(g, C[a][0], C[a][1], C[b][0], C[b][1], 4.4, 0));
-        for (const [cx, cy] of C) { block(g, Math.round(cx) - 1, Math.round(cy) - 1, 2, 2, 1); }
-        for (const [cx, cy] of [[11, 11], [52, 17], [17, 52], [46, 46]]) block(g, cx, cy, 2, 2, 3);
-      } },
     { id: 'spiral', name: 'The Spiral', build(g) { // one long spiral wall to fight around, ponds in the corners
         border(g);
         [[8, 8, 55, 8], [55, 8, 55, 55], [55, 55, 16, 55], [16, 55, 16, 16], [16, 16, 47, 16], [47, 16, 47, 47], [47, 47, 24, 47], [24, 47, 24, 24], [24, 24, 39, 24], [39, 24, 39, 39], [39, 39, 32, 39], [32, 39, 32, 32]]
           .forEach(([x0, y0, x1, y1]) => { if (y0 === y1) hline(g, y0, Math.min(x0, x1), Math.max(x0, x1)); else vline(g, x0, Math.min(y0, y1), Math.max(y0, y1)); });
         for (const [cx, cy] of [[4, 4], [59, 4], [4, 59], [59, 59]]) disc(g, cx, cy, 2.6, 2);
         for (const [x, y] of [[36, 4], [4, 36], [58, 36], [36, 58]]) block(g, x, y, 2, 2, 3);
-      } },
-    { id: 'colosseum', name: 'Colosseum', build(g) { // a round arena: stone outside, a water moat with four bridges, pillars
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - 31.5, y - 31.5) > 30) g[key(x, y)] = 1;
-        border(g);
-        ringv(g, 31.5, 31.5, 12.5, 15.5, 2);
-        [[31.5, 0], [31.5, 63], [0, 31.5], [63, 31.5]].forEach(([bx, by]) => { for (let i = 0; i < 40; i++) { const t = i / 39; const x = 31.5 + (bx - 31.5) * t * .45, y = 31.5 + (by - 31.5) * t * .45; disc(g, x, y, 2.4, 0); } });
-        disc(g, 31.5, 31.5, 3, 0);
-        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, x = 31.5 + Math.cos(a) * 23, y = 31.5 + Math.sin(a) * 23; block(g, Math.round(x) - 1, Math.round(y) - 1, 2, 2, k % 2 ? 1 : 3); }
-        for (const [x, y] of [[30, 30], [32, 30], [30, 32], [32, 32]]) put(g, x, y, 1);
       } },
   ];
 
