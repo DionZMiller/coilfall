@@ -20,6 +20,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 - **Bots are a lot easier to kill.** All three bot levels got dumber: they think less often, blunder more, look less far ahead and use fewer power-ups. Medium no longer dodges head-on collisions, and Hard hunts far less. Online rooms use the same tuning after the server restarts. Change is in the `LEVELS` table in `arena.js`.
 - **Bigger buttons, and two cramped maps are gone.** Every button is larger (18px text, taller hit area), the menu mode buttons and power-up slots are bigger too. The wall-heavy Island Hop and Colosseum maps are removed, leaving The Halls, Pillar Plains, Twin Rings, Crossroads and The Spiral. Changes are in `index.html` and `arena.js`.
 - **Duskcoil plays properly on phones.** Snakes turn as soon as your finger moves, online and Bot Practice have a Hold to boost button, tapping a button no longer pauses the game, and the menu and game screens fit a phone (`index.html`, `mp.js`).
+- **Big coin counts are shortened.** From a million up, the coin counter shows 1M, 1.5M, 25M, then B, T, Qa and so on; anything below a million stays a full number with commas (12,345). It applies to the top-bar counter, the Wardrobe wallet and the admin coin messages. Changes are in `index.html`, `assets/ui.js` and `mp.js`.
 
 ### Removed
 
