@@ -107,6 +107,12 @@
     }catch(e){$('authErr').textContent='Could not reach Supabase';}
   }
   $('authGo').onclick=submitAuth;
+  $('authGoogle').onclick=async()=>{ // Google OAuth: the redirect comes back signed in, and the SIGNED_IN handler above finishes the login
+    if(!sb){$('authErr').textContent='Accounts are not configured yet';return;}
+    $('authErr').textContent='Opening Google…';
+    const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+    if(r.error)$('authErr').textContent=r.error.message;
+  };
   [$('authUser'),$('authPass'),$('authName')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
   async function logout(){
     try{if(sb)await sb.auth.signOut();}catch(e){}
