@@ -42,13 +42,14 @@
   document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button:not(:disabled)')){initAudio();sfx('thunk');}},true);
 
   // ---------- modals ----------
+  window.openModal=openModal;window.closeModals=closeModals;
   function openModal(id){shopOpen=true;if(state==='playing')state='paused';$(id).hidden=false;}
-  function closeModals(){['authModal','profModal','achModal','adminModal'].forEach(i=>$(i).hidden=true);shopOpen=!$('shop').hidden||!$('settings').hidden;}
+  function closeModals(){['authModal','profModal','achModal','adminModal','boostModal','lbModal'].forEach(i=>$(i).hidden=true);shopOpen=!$('shop').hidden||!$('settings').hidden;}
   addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();});
   ['authClose','profClose','achClose'].forEach(i=>$(i).onclick=closeModals);
 
   // ---------- accounts ----------
-  const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor'];
+  const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor','snakeUps','snakePacks'];
   const collect=()=>{const d={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)d[k]=v;});return d;};
   const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
   const sb=window.SB&&SB.client;

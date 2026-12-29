@@ -3,6 +3,7 @@
 ## Simulation (`arena.js`)
 - 64×64 grid, 8 ticks/s, one `Arena` per room. Rounds last `roundSeconds` (default 180), then a 10 s results phase, then the next map in rotation.
 - Chat: online rooms relay `chat` messages (120 chars, 1 per 700 ms) to everyone in the room.
+- Boosts and leaderboards live in `assets/extras.js`; the global boards call the `leaderboard(stat)` function from `supabase/migrations/20261229010000_leaderboards.sql`.
 - Maps (`halls`, `pillars`, `rings`, `cross`, `spiral`) are built procedurally; stone, water and hedge are all deadly.
 - Snakes: no U-turns, one axis per input, boost never shrinks below 3 cells, 3 s respawn with a 3 s shield.
 - Items: fruits grow, veggies shrink; power-ups are `shield` (applied at once) and `surge`, `magnet`, `ghost`, `feast` (kept in inventory, used with `usePower`).

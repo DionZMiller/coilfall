@@ -20,7 +20,7 @@
     box-shadow:0 -3px 0 0 #120d2e,0 3px 0 0 #120d2e,-3px 0 0 0 #120d2e,3px 0 0 0 #120d2e,inset 0 3px 0 0 #7a5cc4,inset 0 -3px 0 0 #1d1745}
   .btn.on{background:#7a3a7e}
   .btn:hover{background:#5a46a8}.btn:disabled{opacity:.45;cursor:default}
-  .coin{display:inline-block;width:14px;height:14px;background:var(--coinimg) center/contain no-repeat;image-rendering:pixelated;vertical-align:-2px;margin-right:4px}
+  .coin{flex:none;display:inline-block;width:14px;height:14px;background:var(--coinimg) center/contain no-repeat;image-rendering:pixelated;vertical-align:-2px;margin-right:4px}
   #shop,#settings{position:fixed;inset:0;background:rgba(10,6,30,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:24px 0}
   #shop[hidden],#settings[hidden]{display:none}
   #shop .panel,#settings .panel{width:min(94vw,640px);background:#251c55;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:center;
@@ -83,7 +83,13 @@
   .brand b{color:#ffd60a}
   .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .coinbox{display:flex;align-items:center;gap:6px;background:rgba(18,13,46,.9);padding:5px 12px;font-weight:bold;box-shadow:0 0 0 2px #120d2e,inset 0 0 0 2px #7a5cc4}
-  .coinbox .coin{width:18px;height:18px;margin:0}
+  .coinbox .coin{width:18px;height:18px;margin:0;min-width:18px}
+  .boost{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px;margin:6px 0;background:rgba(18,13,46,.7);box-shadow:inset 0 0 0 2px #34296e}
+  .boost .bt{display:flex;flex-direction:column;gap:3px;font-size:16px}.boost small{opacity:.75;font-size:13px}
+  #boostBody h3{margin:12px 0 2px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffd60a}
+  .lbme{font-weight:bold;color:#ffd60a;margin:8px 0;text-align:center;font-size:17px}
+  .lbrows .r{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-size:16px}.lbrows .r.top{font-weight:bold;color:#ffd60a}.lbrows .r.me{background:rgba(255,214,10,.18)}
+  .lbnote{opacity:.75;text-align:center;padding:10px;font-size:14px}
   #singleWrap{display:flex;gap:18px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%}
   .legend{display:flex;flex-direction:column;gap:6px;align-items:stretch;width:min(94vw,262px)}
   .legend h2{margin:4px 0 0;font-size:11px;letter-spacing:2px}
@@ -198,6 +204,8 @@
     <button class="btn adminbtn" id="adminBtn" hidden>ADMIN</button>
     <button class="btn" id="shopBtn">Wardrobe</button>
     <button class="btn" id="achBtn">Trophies</button>
+    <button class="btn" id="upgBtn">Boosts</button>
+    <button class="btn" id="lbBtn">Leaderboards</button>
     <button class="btn" id="setBtn">⚙ Settings</button>
     <button class="btn" id="acctBtn">Log in / Sign up</button>
     <div class="coinbox" title="Your coins"><span class="coin"></span><b id="coins">0</b></div>
@@ -241,6 +249,18 @@
   <h2 style="margin:0;font-size:18px">Profile</h2>
   <div id="profBody" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center"></div>
   <button class="btn" id="profLogout">Log out</button><button class="btn" id="profClose">Close (Esc)</button>
+</div></div>
+<div id="boostModal" class="modal" hidden><div class="panel">
+  <h2 style="margin:0;font-size:18px">Boosts</h2>
+  <div id="boostWallet" class="sub"></div>
+  <div id="boostBody" style="width:100%"></div>
+  <button class="btn" id="boostClose">Close (Esc)</button>
+</div></div>
+<div id="lbModal" class="modal" hidden><div class="panel">
+  <h2 style="margin:0;font-size:18px">Leaderboards</h2>
+  <div id="lbTabs" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"></div>
+  <div id="lbBody" style="width:100%"></div>
+  <button class="btn" id="lbClose">Close (Esc)</button>
 </div></div>
 <div id="achModal" class="modal" hidden><div class="panel">
   <h2 style="margin:0;font-size:18px">Trophies</h2>
@@ -562,7 +582,7 @@ let diff=DIFF[localStorage.getItem('snakeDiff')]?localStorage.getItem('snakeDiff
 const spd=()=>{const D=DIFF[diff];return Math.max(D.min,D.base-snake.length*D.k);};
 function reset(){
   snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}]; dir={x:1,y:0}; nextDir=dir;
-  invOn=true;INV_KINDS.forEach(k=>inv[k]=skinId==='creator'?5:0);updateInv();popups=[]; deathT=0; grow=0; score=0; foods=[]; speed=DIFF[diff].base; particles=[]; shield=mod('startShield',0); slowT=0; surgeT=0; magnetT=0; ghostT=0; warpT=0; puCd=10; graceT=0;
+  invOn=true;{const pk=window.takePack?takePack():0;INV_KINDS.forEach(k=>inv[k]=(skinId==='creator'?5:0)+pk);}updateInv();popups=[]; deathT=0; grow=0; score=0; foods=[]; speed=DIFF[diff].base; particles=[]; shield=mod('startShield',0); slowT=0; surgeT=0; magnetT=0; ghostT=0; warpT=0; puCd=10; graceT=0;
   spawn('apple'); update();
 }
 const free=(x,y)=>!walls.has(y*N+x)&&!snake.some(s=>s.x===x&&s.y===y)&&!foods.some(f=>f.x===x&&f.y===y);
@@ -846,7 +866,7 @@ HATS.creator={name:"Creator's Crown",lift:16,rarity:'creator',
     for(let x=3;x<=16;x++){px(g,x,13,(x*7)%3?'#00ff41':'#00551a');px(g,x,14,x%2?'#00a82c':'#00ff41');}
     px(g,4,4,'#caffd6');px(g,10,1,'#caffd6');px(g,15,4,'#caffd6');
     g.fillStyle='#000';g.fillRect(8,8,4,4);mdigit(g,9,8,'1',null||'#00ff41');}};
-const mod=(k,def)=>{const h=HATS[hatId];return h&&h.mods&&h.mods[k]!==undefined?h.mods[k]:def;};
+const mod=(k,def)=>{const h=HATS[hatId];const base=h&&h.mods&&h.mods[k]!==undefined?h.mods[k]:def;return (k==='coin'||k==='score'||k==='pu'||k==='hatRate')&&window.upMul?base*upMul(k):base;};
 let coinAcc=0;
 function addCoins(n){coinAcc+=n*mod('coin',1);const w=Math.floor(coinAcc);coinAcc-=w;coins+=w;}
 const hatCache={};const hatSprite=id=>hatCache[id]||(hatCache[id]=(()=>{const c=document.createElement('canvas');c.width=c.height=HW;HATS[id].draw(c.getContext('2d'));return c;})());
@@ -1378,6 +1398,7 @@ reset();requestAnimationFrame(loop);
 <script src="assets/content.js?v=16"></script>
 <script src="assets/ui.js?v=17"></script>
 <script src="mp.js?v=18"></script>
+<script src="assets/extras.js?v=1"></script>
 <script>
 /* plain-language descriptions: shown under the button text and as a hover tooltip */
 (function(){const D={
