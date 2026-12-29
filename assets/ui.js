@@ -54,7 +54,8 @@
   const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
   const sb=window.SB&&SB.client;
   const token=()=>localStorage.getItem('snakeToken'),user=()=>localStorage.getItem('snakeUser'),uid=()=>localStorage.getItem('snakeUid');
-  const admin=()=>localStorage.getItem('snakeAdmin')==='1'&&!!token();
+  // admin stays on after the login session expires (only an explicit log out removes it), so the local cheat tools keep working
+  const admin=()=>{if(localStorage.getItem('snakeAdmin')==='1'&&!!token())localStorage.setItem('snakeAdminSticky','1');return localStorage.getItem('snakeAdminSticky')==='1';};
   window.Account={token,user,admin};
   const clearSession=()=>['snakeToken','snakeUser','snakeUid','snakeAdmin','snakeLastPush','snakeSyncedAt'].forEach(k=>localStorage.removeItem(k));
   function refreshAcct(){$('acctBtn').textContent=user()?('👤 '+user()):'Log in / Sign up';$('adminBtn').hidden=!admin();}
@@ -130,7 +131,7 @@
   [$('authUser'),$('authPass'),$('authName')].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();}));
   async function logout(){
     try{if(sb)await sb.auth.signOut();}catch(e){}
-    clearSession();KEYS.forEach(k=>localStorage.removeItem(k));location.reload();
+    clearSession();localStorage.removeItem('snakeAdminSticky');KEYS.forEach(k=>localStorage.removeItem(k));location.reload();
   }
   $('profLogout').onclick=logout;
   // keep the account save in sync: push local changes quickly, flush when leaving, never overwrite unsynced local progress
@@ -274,11 +275,21 @@
   $('adItems').onclick=()=>{grantAdminItems();adm$('admin items unlocked: Glitch + Root skins, Admin Halo, Visor, Data Cable, Antenna');};
   $('adReset').onclick=()=>{got={};stats=Object.assign({fruits:0,veggies:0,kills:0,deaths:0,games:0,wins:0,maxLen:3,power:0,bestScore:0});saveStats();adm$('trophies and stats reset');};
   $('adGod').onclick=()=>{godMode=!godMode;window.mpSetGod&&mpSetGod(godMode);$('adGod').textContent='God mode: '+(godMode?'ON':'OFF');adm$(godMode?'god mode on (solo + bot practice): walls and bodies cannot hurt you':'god mode off');};
-  $('adGrow').onclick=()=>{if(screenMode!=='single'){adm$('start a Single Player game first');return;}grow+=20;adm$('+20 length queued');};
-  $('adStock').onclick=()=>{INV_KINDS.forEach(k=>inv[k]=9);updateInv();adm$('every power-up stocked x9 (solo)');};
-  $('adVeg').onclick=()=>{foods=foods.filter(f=>SPR[f.kind].pts>=0);adm$('veggies cleared (solo)');};
-  $('adShield').onclick=()=>{shield=Math.min(9,shield+3);adm$('+3 shields (solo)');};
-  $('adScore').onclick=()=>{score+=1000;update();adm$('+1,000 score (solo)');};
+  // the in-game cheats work in Single Player and in Bot Practice (not in online rooms, where other players share the match)
+  const inBots=()=>screenMode==='mp'&&window.mpInBots&&mpInBots();
+  const solo=()=>screenMode==='single';
+  const noGame=()=>adm$(screenMode==='mp'?'not available in online rooms':'start Single Player or Bot Practice first');
+  $('adGrow').onclick=()=>{if(inBots()&&mpAdmin('grow'))adm$('+20 length (bot practice)');else if(solo()){grow+=20;adm$('+20 length queued');}else noGame();};
+  $('adStock').onclick=()=>{if(inBots()&&mpAdmin('stock'))adm$('every power-up stocked x9 (bot practice)');else if(solo()){INV_KINDS.forEach(k=>inv[k]=9);updateInv();adm$('every power-up stocked x9');}else noGame();};
+  $('adVeg').onclick=()=>{if(inBots()&&mpAdmin('veg'))adm$('veggies cleared (bot practice)');else if(solo()){foods=foods.filter(f=>SPR[f.kind].pts>=0);adm$('veggies cleared');}else noGame();};
+  $('adShield').onclick=()=>{if(inBots()&&mpAdmin('shield'))adm$('30 second shield (bot practice)');else if(solo()){shield=Math.min(9,shield+3);adm$('+3 shields');}else noGame();};
+  $('adScore').onclick=()=>{if(inBots()&&mpAdmin('score'))adm$('+1,000 score (bot practice)');else if(solo()){score+=1000;update();adm$('+1,000 score');}else noGame();};
+  // any top-bar button pauses a running Single Player or Bot Practice game
+  document.addEventListener('click',e=>{
+    if(!e.target.closest||!e.target.closest('#topbar button'))return;
+    if(screenMode==='single'&&state==='playing')state='paused';
+    else if(inBots()&&window.mpPause)mpPause();
+  },true);
   const rpc=async(fn,args)=>{const r=await sb.rpc(fn,args||{});return r.error?{ok:false,j:{error:r.error.message}}:{ok:true,j:{data:r.data}};};
   async function loadUsers(){
     const sel=$('gUser');sel.innerHTML='';

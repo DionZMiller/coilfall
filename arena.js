@@ -152,6 +152,18 @@
       if (p.cells.length > 1 && dx === -p.dir.x && dy === -p.dir.y) return; // no U-turns
       p.next = { x: dx, y: dy };
     }
+    // admin cheats for Bot Practice only (the arena in 'bots' mode runs in the player's own browser)
+    adminTool(id, kind) {
+      const p = this.players.get(id);
+      if (this.mode !== 'bots' || !p || !p.alive) return false;
+      if (kind === 'grow') p.grow += 20;
+      else if (kind === 'stock') for (const k in p.inv) p.inv[k] = 9;
+      else if (kind === 'shield') p.shieldUntil = this.tickNo + 30 * TICKS_PER_SEC;
+      else if (kind === 'score') p.score += 1000;
+      else if (kind === 'veg') { this.items = this.items.filter(i => !VEGGIES[i.k]); this.itemMap = new Map(this.items.map(i => [key(i.x, i.y), i])); }
+      else return false;
+      return true;
+    }
     setGod(id, on) { const p = this.players.get(id); if (p) p.god = !!on; } // practice-only invulnerability: walls hold you back, bodies pass through
     setBoost(id, on) { const p = this.players.get(id); if (p) p.boost = !!on; }
     usePower(id, kind) {

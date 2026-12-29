@@ -125,3 +125,18 @@ test('skipRound ends the play phase', () => {
   a.tick(); a.tick();
   assert.notStrictEqual(a.phase, 'play');
 });
+
+test('admin cheats work in Bot Practice only', () => {
+  const a = mk({ mode: 'bots' });
+  a.addPlayer('me', {});
+  const p = a.players.get('me');
+  assert.ok(a.adminTool('me', 'grow') && p.grow >= 20);
+  assert.ok(a.adminTool('me', 'stock') && p.inv.surge === 9);
+  assert.ok(a.adminTool('me', 'shield') && p.shieldUntil > a.tickNo);
+  assert.ok(a.adminTool('me', 'score') && p.score === 1000);
+  assert.ok(a.adminTool('me', 'veg'));
+  assert.ok(!a.adminTool('me', 'nonsense'));
+  const o = mk({ mode: 'online' });
+  o.addPlayer('me', {});
+  assert.ok(!o.adminTool('me', 'grow'), 'refused in online rooms');
+});

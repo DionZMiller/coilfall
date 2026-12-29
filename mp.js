@@ -207,6 +207,9 @@
     else if (e.key === 'Escape') { e.preventDefault(); $('chatIn').blur(); }
   });
   addEventListener('keydown', e => { if (e.key === 'Enter' && screenMode === 'mp' && S && S.kind === 'online' && !(e.target && e.target.tagName === 'INPUT')) { e.preventDefault(); $('chatIn').focus(); } });
+  window.mpAdmin = kind => !!(S && S.kind === 'bots' && S.arena && S.arena.adminTool(S.myId, kind));
+  window.mpInBots = () => !!(S && S.kind === 'bots' && S.arena);
+  window.mpPause = () => togglePause(true);
   window.mpSetGod = on => { if (S && S.kind === 'bots' && S.arena) S.arena.setGod(S.myId, on); }; // Bot Practice only, never an online room
   $('mpPause').onclick = () => { togglePause(); $('mpPause').blur(); };
   $('mpExit').onclick = () => { stopMP(); showScreen('menu'); };
