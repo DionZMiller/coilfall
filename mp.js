@@ -54,7 +54,7 @@
     name: Account.user() || guestName, skin: skinId, outfit: { hat: hatId, eyes: acc.worn.eyes, neck: acc.worn.neck, tail: acc.worn.tail },
     nameColor: Profile.color(), title: Profile.title(), prism: Object.assign({}, prism, { custom }),
   });
-  function flash(msg, ms) { if (S) { S.flash = msg; S.flashUntil = performance.now() + (ms || 2500); } }
+  function flash(msg, ms) { if (S) { S.flash = msg; S.flashUntil = performance.now() + (ms || 2500); if (!S.snap) $('mpMsg').textContent = msg; } }
   // pause is offline-only (Bot Practice): the local simulation just stops ticking
   function togglePause(on) {
     if (!S || !S.arena) return;
@@ -80,6 +80,7 @@
       onSnap(A.snapshot());
     } else if (kind === 'online' && window.SB && SB.ready) {
       joinRealtime();
+      const joining = S; setTimeout(() => { if (S === joining && !S.snap) flash('Online play is unavailable right now. Try Bot Practice.', 60000); }, 12000);
     } else {
       const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
       ws.onopen = () => ws.send(JSON.stringify(Object.assign({ t: 'join', mode: kind, botLevel: window.botLevel, token: Account.token() || undefined }, myInfo())));
@@ -249,14 +250,25 @@
     else if (k === 'escape' && !shopOpen) { stopMP(); showScreen('menu'); }
     else if (k === ' ' || k === 'shift') { e.preventDefault(); sendBoost(true); }
   });
-  let tx0, ty0;
-  addEventListener('touchstart', e => { if (screenMode === 'mp') { tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; } }, { passive: true });
-  addEventListener('touchend', e => {
-    if (screenMode !== 'mp') return;
-    const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0;
-    if (Math.hypot(dx, dy) < 20) return;
+  // swipe anywhere to steer; hold the boost button (a second finger can swipe meanwhile)
+  let tx0, ty0, finger = null;
+  addEventListener('touchstart', e => {
+    const f = e.changedTouches[0];
+    if (screenMode !== 'mp' || e.target.closest('button,input,.modal')) return;
+    finger = f.identifier; tx0 = f.clientX; ty0 = f.clientY;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    const f = [...e.changedTouches].find(c => c.identifier === finger);
+    if (!f || screenMode !== 'mp') return;
+    const dx = f.clientX - tx0, dy = f.clientY - ty0;
+    if (Math.hypot(dx, dy) < 18) return;
     Math.abs(dx) > Math.abs(dy) ? sendDir(Math.sign(dx), 0) : sendDir(0, Math.sign(dy));
-  });
+    tx0 = f.clientX; ty0 = f.clientY;
+  }, { passive: true });
+  const boostBtn = $('boostBtn');
+  boostBtn.addEventListener('pointerdown', e => { e.preventDefault(); sendBoost(true); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => boostBtn.addEventListener(n, () => sendBoost(false)));
+  boostBtn.addEventListener('contextmenu', e => e.preventDefault());
   // stored power-up buttons
   const invBox = $('mpInv');
   INV_KINDS.forEach((k, i) => {
