@@ -127,7 +127,7 @@ function findOrCreateRoom(mode, level) {
     }
   }
   const id = mode + '-' + (++roomSeq);
-  const arena = new Arena({ maxPlayers: MAX_PER_ROOM, roundSeconds: 180, mode, botLevel: level });
+  const arena = new Arena({ maxPlayers: MAX_PER_ROOM, roundSeconds: 180, roundChoices: [60, 180, 300, 600], mode, botLevel: level });
   const r = { id, mode, level, arena, clients: new Map(), destroyTimer: null };
   rooms.set(id, r);
   return r;

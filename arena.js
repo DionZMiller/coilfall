@@ -88,6 +88,7 @@
       opts = opts || {};
       this.max = opts.maxPlayers || 10;
       this.roundTicks = (opts.roundSeconds || 180) * TICKS_PER_SEC;
+      this.roundChoices = Array.isArray(opts.roundChoices) && opts.roundChoices.length ? opts.roundChoices.filter(s => s > 0).map(s => s * TICKS_PER_SEC) : null; // when set, every round picks one of these lengths at random
       this.mode = opts.mode || 'online';
       this.botLevel = LEVELS[opts.botLevel] ? opts.botLevel : 'medium';
       this.players = new Map();
@@ -107,6 +108,7 @@
       this.map = { id: m.id, name: m.name, w: W, h: H, walls: [] };
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (this.grid[key(x, y)]) this.map.walls.push([x, y, this.grid[key(x, y)]]);
       this.mapVer++; this.roundNo++;
+      if (this.roundChoices && this.roundChoices.length) this.roundTicks = this.roundChoices[rnd(this.roundChoices.length)];
       this.phase = 'play'; this.phaseLeft = 0; this.timeLeftTicks = this.roundTicks;
       this.items = []; this.itemMap = new Map();
       this.players.forEach(p => { p.score = 0; p.kills = 0; p.deaths = 0; p.cells = []; p.alive = false; p.respawnAt = this.tickNo; });

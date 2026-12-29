@@ -140,3 +140,12 @@ test('admin cheats work in Bot Practice only', () => {
   o.addPlayer('me', {});
   assert.ok(!o.adminTool('me', 'grow'), 'refused in online rooms');
 });
+
+test('roundChoices gives each round one of the allowed lengths', () => {
+  const seen = new Set();
+  const a = mk({ roundChoices: [60, 180, 300, 600] });
+  for (let i = 0; i < 60; i++) { seen.add(a.roundTicks / 8); a.newRound(); }
+  for (const s of seen) assert.ok([60, 180, 300, 600].includes(s), 'got ' + s);
+  assert.ok(seen.size > 1, 'lengths vary');
+  assert.strictEqual(mk({ roundSeconds: 300 }).roundTicks, 300 * 8, 'fixed length still works');
+});

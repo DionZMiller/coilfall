@@ -29,6 +29,11 @@
   $('lvlBack').onclick=()=>{$('lvlPick').hidden=true;$('modes').hidden=false;};
   document.querySelectorAll('#lvlPick [data-l]').forEach(b=>b.onclick=()=>{window.botLevel=b.dataset.l;localStorage.setItem('snakeBotLvl',b.dataset.l);$('lvlPick').hidden=true;if(pendingMode==='local')goLocal();else window.startMP&&startMP('bots');});
   window.botLevel=localStorage.getItem('snakeBotLvl')||'medium';
+  // round length for Bot Practice: 1, 3, 5 or 10 minutes, or Mixed (each round random)
+  window.roundSecs=localStorage.getItem('snakeRoundSecs')===null?180:+localStorage.getItem('snakeRoundSecs');
+  const markTime=()=>document.querySelectorAll('#timePick [data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===window.roundSecs));
+  document.querySelectorAll('#timePick [data-t]').forEach(b=>b.onclick=()=>{window.roundSecs=+b.dataset.t;localStorage.setItem('snakeRoundSecs',String(window.roundSecs));markTime();b.blur();});
+  markTime();
   $('modeOnline').onclick=()=>{if(!(window.SB&&SB.ready)&&needServer())return;$('menuNote').textContent='';window.startMP&&startMP('online');};
   $('modeBots').onclick=()=>pickLevel('bots');
   $('modeLocal').onclick=()=>{if(needServer())return;pickLevel('local');};

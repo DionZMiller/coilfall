@@ -74,7 +74,7 @@
     $('mpPause').hidden = kind !== 'bots'; $('mpPause').textContent = 'Pause';
     chatReset(kind === 'online');
     if (kind === 'bots') {
-      const A = S.arena = new Arena({ mode: 'bots', roundSeconds: 180, botLevel: window.botLevel || 'medium' });
+      const A = S.arena = new Arena({ mode: 'bots', roundSeconds: window.roundSecs || 180, roundChoices: window.roundSecs ? null : [60, 180, 300, 600], botLevel: window.botLevel || 'medium' });
       S.myId = 'me'; A.addPlayer('me', myInfo()); A.setGod('me', godMode); A.fillBots(10);
       S.map = A.mapInfo(); S.mapVer = A.mapVer; buildBg();
       S.timer = setInterval(() => { if (S.paused) return; A.tick(); onSnap(A.snapshot()); A.drainEvents().forEach(onEvent); }, TICK_MS);
@@ -130,7 +130,7 @@
     }
     function becomeHost(members) {
       if (!A) {
-        A = me.arena = new Arena({ maxPlayers: MAXP, roundSeconds: 180, mode: 'online' });
+        A = me.arena = new Arena({ maxPlayers: MAXP, roundSeconds: 180, roundChoices: [60, 180, 300, 600], mode: 'online' });
         me.map = A.mapInfo(); me.mapVer = A.mapVer; buildBg();
         me.timer = setInterval(hostTick, TICK_MS);
       }
