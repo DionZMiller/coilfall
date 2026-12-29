@@ -12,3 +12,4 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 ### Changed
 
 - **A rarer hat now stays on when you collect a lesser one.** Picking up a Party Hat while wearing the Halo no longer swaps it. The hat still goes into your collection and pays its coins, and the toast says which hat stayed on. Collecting a rarer hat than the one you wear still equips it. Change is in `unlockHat` in `index.html`.
+- **Bots are a lot easier to kill.** All three bot levels got dumber: they think less often, blunder more, look less far ahead and use fewer power-ups. Medium no longer dodges head-on collisions, and Hard hunts far less. Online rooms use the same tuning after the server restarts. Change is in the `LEVELS` table in `arena.js`.
