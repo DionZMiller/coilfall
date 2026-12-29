@@ -13,6 +13,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 - **Duskcoil deploys to Vercel.** Single-player and Bot Practice are published as a static site from `main` (`vercel.json`); arena multiplayer still needs `server.js` hosted separately.
 - **Forgot your password? You can now reset it.** The Log in window has a "Forgot password?" button: type your email, press it, and Supabase emails a reset link. Opening the link brings you back to the game with a "Choose a new password" box, then logs you in with your saved progress. Changes are in `assets/ui.js`, `assets/sb.js` and `index.html`.
 - **Chat in online rooms.** A chat box sits under the match with a message log and a Send button. Press Enter to start typing and Esc to get back to the game; messages are up to 120 characters, one every 0.7 seconds, shown in the sender's name colour. It works for rooms hosted through Supabase Realtime and for the Node server's rooms (which relay and rate-limit chat), with a new test. Bot Practice has no chat. Changes are in `mp.js`, `server.js`, `index.html` and `test/server.test.js`.
+- **You hear it when another snake crashes.** Any snake dying, whether a bot or another player, now plays a short crash sound (a noise burst and a falling tone), softer than your own death sound. It plays in Bot Practice and online rooms. Changes are in `index.html` and `mp.js`.
 
 ### Changed
 
