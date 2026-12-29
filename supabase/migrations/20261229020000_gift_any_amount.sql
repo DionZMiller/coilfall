@@ -9,7 +9,7 @@ begin
   if not public.is_admin() then raise exception 'Admins only'; end if;
   select * into target from public.profiles where lower(username) = lower(to_name);
   if not found then raise exception 'No such user'; end if;
-  coins := least(greatest(coalesce(coins, 0), 0), 1000000000000000); -- 10^15, still exact in the browser
+  coins := least(greatest(coalesce(coins, 0), 0), 9000000000000000000); -- 9e18, just under the bigint limit
   if item is not null and (item ->> 'type') in ('skin', 'hat', 'eyes', 'neck', 'tail') and (item ->> 'id') ~ '^[A-Za-z0-9_]{1,32}$' then
     it := jsonb_build_object('type', item ->> 'type', 'id', item ->> 'id');
   end if;

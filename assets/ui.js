@@ -309,11 +309,12 @@
   }
   $('gType').onchange=fillItems;fillItems();$('gRefresh').onclick=loadUsers;
   // amounts take plain numbers, commas, or k / m / b / t / qa suffixes: 5000000, 5,000,000, 5m, 2.5b
-  const parseAmt=t=>{const m=String(t||'').toLowerCase().replace(/[,\s_]/g,'').match(/^(\d*\.?\d+)(k|m|b|t|qa)?$/);if(!m)return 0;
-    const mul={k:1e3,m:1e6,b:1e9,t:1e12,qa:1e15}[m[2]]||1;return Math.min(1e15,Math.floor(parseFloat(m[1])*mul));};
+  const parseAmt=t=>{const m=String(t||'').toLowerCase().replace(/[,\s_]/g,'').match(/^(\d*\.?\d+)(k|m|b|t|qa|qi|sx|sp|oc|no|dc)?$/);if(!m)return 0;
+    const mul={k:1e3,m:1e6,b:1e9,t:1e12,qa:1e15,qi:1e18,sx:1e21,sp:1e24,oc:1e27,no:1e30,dc:1e33}[m[2]]||1;return Math.min(1e36,Math.floor(parseFloat(m[1])*mul));};
   $('gSelf').onclick=()=>{const n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
     coins+=n;save();$('coins').textContent=fmtN(coins);adm$('+'+fmtN(n)+' coins to you · total '+fmtN(coins));if(window.Stats)Stats.max('coinsMax',coins);};
-  $('gSendCoins').onclick=async()=>{const n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
+  $('gSendCoins').onclick=async()=>{let n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
+    if(n>9e18){n=9e18;adm$('gifts to others cap at 9qi; sending that');}
     const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+fmtN(n)+' coins to '+r.j.data:(r.j.error||'failed'));};
   $('gSendItem').onclick=async()=>{const r=await rpc('admin_gift',{to_name:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
     adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.data:(r.j.error||'failed'));};
