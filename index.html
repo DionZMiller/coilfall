@@ -34,6 +34,7 @@
   .skin b{font-size:12px;text-transform:uppercase;letter-spacing:1px}
 
   .row{display:flex;align-items:center;gap:10px;width:100%;justify-content:space-between;font-size:14px}
+  .row[hidden],#nowPlaying[hidden]{display:none}
   .row input[type=range]{flex:1;accent-color:#ffd60a;max-width:280px}
   .row label{min-width:90px;text-transform:uppercase;letter-spacing:1px}
   .row input[type=checkbox]{width:20px;height:20px;accent-color:#ffd60a}
@@ -151,7 +152,7 @@
 <div id="topbar">
   <div class="brand">DUSK<b>COIL</b></div>
   <div class="tools">
-    <button class="btn" id="nowPlaying" title="Next track">♪</button>
+    <button class="btn" id="nowPlaying" title="Next track" hidden>♪</button>
     <button class="btn adminbtn" id="adminBtn" hidden>ADMIN</button>
     <button class="btn" id="shopBtn">Wardrobe</button>
     <button class="btn" id="achBtn">Trophies</button>
@@ -171,12 +172,12 @@
 <div id="toast"></div>
 <div id="settings" class="modal" hidden><div class="panel"><h2 style="margin:0;font-size:18px">Settings</h2>
   <div class="row"><label>Master</label><input type="range" id="vMaster" min="0" max="100"></div>
-  <div class="row"><label>Music</label><input type="range" id="vMusic" min="0" max="100"><input type="checkbox" id="mMusic" title="music on"></div>
+  <div class="row" hidden><label>Music</label><input type="range" id="vMusic" min="0" max="100"><input type="checkbox" id="mMusic" title="music on"></div>
   <div class="row"><label>Effects</label><input type="range" id="vSfx" min="0" max="100"><input type="checkbox" id="mSfx" title="effects on"></div>
-  <div class="row"><label>Album</label><div id="trackBtns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
-  <div class="row"><label>Loop list</label><div id="loopBtns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
-  <div class="row"><label>Auto-play</label><input type="checkbox" id="mAuto" title="move on to the next song in the loop list"></div>
-  <div class="row"><label>Repeat song</label><input type="checkbox" id="mRepeat" title="keep looping the current song forever"></div>
+  <div class="row" hidden><label>Album</label><div id="trackBtns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
+  <div class="row" hidden><label>Loop list</label><div id="loopBtns" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"></div></div>
+  <div class="row" hidden><label>Auto-play</label><input type="checkbox" id="mAuto" title="move on to the next song in the loop list"></div>
+  <div class="row" hidden><label>Repeat song</label><input type="checkbox" id="mRepeat" title="keep looping the current song forever"></div>
   <div class="row"><label>Speed</label><div id="diffBtns" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"></div></div>
   <div class="row"><label>Code</label><span style="display:flex;gap:8px;flex:1;justify-content:flex-end"><input id="codeIn" type="text" placeholder="secret code" autocomplete="off" style="font:bold 13px 'Courier New',monospace;background:#120d2e;color:#ffeaf2;border:0;padding:6px 8px;width:150px;text-transform:uppercase"><button class="btn" id="codeBtn">Redeem</button></span></div>
   <small>Checkbox = on / off · speed applies from the next game</small>
@@ -1152,6 +1153,7 @@ function drawBg(t){
 }
 
 /* ---------- audio: synthesized sfx + chiptune music, with settings ---------- */
+const MUSIC_ENABLED=false; // background music is switched off; sound effects stay
 const AU={ctx:null,master:null,music:null,sfx:null,set:Object.assign({master:70,music:45,sfx:80,mOn:true,sOn:true,track:0,auto:true,repeat:false,list:[0,1,2,3,4,5]},JSON.parse(localStorage.getItem('snakeAudio')||'{}'))};
 function applyAudio(){
   if(!AU.ctx)return;
@@ -1268,7 +1270,7 @@ const TRACKS=[
   }},
 ];
 let trk=Math.max(0,Math.min(TRACKS.length-1,AU.set.track|0));
-function updNow(){const n=document.getElementById('nowPlaying');if(n)n.textContent='♪ '+TRACKS[trk].name;document.querySelectorAll('#trackBtns button[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===trk));}
+function updNow(){document.querySelectorAll('#trackBtns button[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===trk));}
 function loopList(){const l=(AU.set.list||[]).filter(i=>i>=0&&i<TRACKS.length).sort((a,b)=>a-b);return l.length?l:TRACKS.map((_,i)=>i);}
 function nextInList(){const l=loopList(),n=l.find(i=>i>trk);return n===undefined?l[0]:n;}
 function setTrack(i){trk=(i+TRACKS.length)%TRACKS.length;AU.set.track=trk;localStorage.setItem('snakeAudio',JSON.stringify(AU.set));mStep=0;loops=0;if(AU.ctx)mNext=AU.ctx.currentTime+.1;updNow();}
@@ -1283,7 +1285,7 @@ function startMusic(){
     if(!AU.ctx)return;
     while(mNext<c.currentTime+.2){
       const T=TRACKS[trk];
-      if(screenMode!=='title'&&AU.set.mOn)T.play(mStep%T.len,mNext-c.currentTime);
+      if(MUSIC_ENABLED&&screenMode!=='title'&&AU.set.mOn)T.play(mStep%T.len,mNext-c.currentTime);
       mNext+=T.step;mStep++;
       if(mStep%T.len===0){loops++;if(AU.set.auto&&!AU.set.repeat&&loops>=2)setTrack(nextInList());}
     }
