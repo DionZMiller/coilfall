@@ -8,6 +8,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 ### Added
 
 - **Online multiplayer and accounts now run on Supabase.** Online Multiplayer joins a Supabase Realtime room where the longest-present player hosts the arena and broadcasts snapshots, so it works on static hosting like GitHub Pages. Login is now email and password through Supabase Auth, with coins, skins and trophies saved in a `profiles` table protected by row-level security. Main files: `mp.js`, `assets/ui.js`, `assets/sb.js`, `supabase/migrations/20261211000000_profiles.sql`.
+- **You can pause Bot Practice.** Press P or click the new Pause button in the match bar; the bots and the round clock freeze and a PAUSED overlay shows until you resume. Online rooms can't be paused, since other players share them. Changes are in `mp.js` and `index.html`.
 
 ### Changed
 
