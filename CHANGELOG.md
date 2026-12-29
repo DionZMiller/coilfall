@@ -11,6 +11,7 @@ Weft writes this file as cards ship; a version bump moves Unreleased under the n
 - **You can pause Bot Practice.** Press P or click the new Pause button in the match bar; the bots and the round clock freeze and a PAUSED overlay shows until you resume. Online rooms can't be paused, since other players share them. Changes are in `mp.js` and `index.html`.
 - **Buttons explain themselves, and the leaderboard is hard to miss.** The four game-mode buttons and the admin tools (God mode, +20 length, shields and so on) now show a one-line description under their label, and nearly every button has a hover tooltip. The in-match leaderboard is larger and bolder, has a gold frame and heading, highlights the top three, and sits above the minimap. The page now keeps its content below the top bar when the bigger buttons wrap it onto two lines, so the Leave and Pause buttons no longer hide behind it. Changes are in `index.html`.
 - **Duskcoil deploys to Vercel.** Single-player and Bot Practice are published as a static site from `main` (`vercel.json`); arena multiplayer still needs `server.js` hosted separately.
+- **Forgot your password? You can now reset it.** The Log in window has a "Forgot password?" button: type your email, press it, and Supabase emails a reset link. Opening the link brings you back to the game with a "Choose a new password" box, then logs you in with your saved progress. Changes are in `assets/ui.js`, `assets/sb.js` and `index.html`.
 
 ### Changed
 
