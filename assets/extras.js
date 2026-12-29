@@ -25,24 +25,45 @@
   window.takePack = () => { const n = packs(); if (n > 0) { localStorage.setItem('snakePacks', String(n - 1)); return 2; } return 0; }; // 2 of each power-up
 
   const spend = n => { if (coins < n) return false; coins -= n; save(); $('coins').textContent = fmtN(coins); return true; };
+  // how many to buy at once: 1, 10, 100 or as many as you can afford (crates and packs cap at 1,000 per click)
+  let qty = 1;
+  const CAP = 1000;
+  // plan an upgrade purchase: how many levels and what they cost in total
+  function planUp(id) {
+    const want = qty === 'max' ? MAXLV : qty; let n = 0, total = 0, l = lv(id), left = coins;
+    while (n < want && l < MAXLV) { const c = Math.round(BASE * Math.pow(GROW, l)); if (c > left) break; left -= c; total += c; l++; n++; }
+    return { n, total };
+  }
+  const planFlat = price => { const n = Math.min(CAP, qty === 'max' ? Math.floor(coins / price) : Math.min(qty, Math.floor(coins / price))); return { n, total: price * n }; };
   function buyUp(id) {
-    if (lv(id) >= MAXLV) return;
-    if (!spend(cost(id))) { toast('Not enough coins'); sfx('poison'); return; }
-    ups[id] = lv(id) + 1; saveUps(); sfx('buy'); toast(UPS.find(u => u.id === id).name + ' level ' + lv(id)); render();
+    const p = planUp(id);
+    if (!p.n || !spend(p.total)) { toast('Not enough coins'); sfx('poison'); return; }
+    ups[id] = lv(id) + p.n; saveUps(); sfx('buy'); toast(UPS.find(u => u.id === id).name + ' +' + p.n + ' level' + (p.n > 1 ? 's' : '') + ' → ' + lv(id)); render();
   }
   function buyCrate() {
-    if (!spend(CRATE)) { toast('Not enough coins'); sfx('poison'); return; }
+    const p = planFlat(CRATE);
+    if (!p.n || !spend(p.total)) { toast('Not enough coins'); sfx('poison'); return; }
     const ids = Object.keys(HATS), tot = ids.reduce((n, h) => n + RAR[HATS[h].rarity].p, 0);
-    let r = Math.random() * tot, pick = ids[0];
-    for (const h of ids) { r -= RAR[HATS[h].rarity].p; if (r <= 0) { pick = h; break; } }
-    const had = ownedHats.includes(pick);
-    if (had) { coins += HAT_COINS[HATS[pick].rarity] * 4; save(); $('coins').textContent = fmtN(coins); toast('Crate: a duplicate ' + HATS[pick].name + ' · ' + fmtN(HAT_COINS[HATS[pick].rarity] * 4) + ' coins back'); sfx('buy'); }
-    else unlockHat(pick);
+    const fresh = [], counts = {}; let back = 0;
+    for (let i = 0; i < p.n; i++) {
+      let r = Math.random() * tot, pick = ids[0];
+      for (const h of ids) { r -= RAR[HATS[h].rarity].p; if (r <= 0) { pick = h; break; } }
+      if (ownedHats.includes(pick)) back += HAT_COINS[HATS[pick].rarity] * 4;
+      else { ownedHats.push(pick); fresh.push(pick); counts[pick] = 1; }
+    }
+    coins += back;
+    if (fresh.length) { // wear the rarest new hat if it beats the one you have on
+      const best = fresh.reduce((a, h) => RAR[HATS[h].rarity].p < RAR[HATS[a].rarity].p ? h : a), cur = HATS[hatId];
+      if (!cur || RAR[HATS[best].rarity].p < RAR[cur.rarity].p) hatId = best;
+    }
+    saveHats(); save(); $('coins').textContent = fmtN(coins); sfx(fresh.length ? 'hat' : 'buy');
+    toast('Opened ' + p.n + ' crate' + (p.n > 1 ? 's' : '') + ': ' + (fresh.length ? fresh.map(h => HATS[h].name).join(', ') + ' (new)' : 'no new hats') + (back ? ' · ' + fmtN(back) + ' coins back' : ''));
     render();
   }
   function buyPack() {
-    if (!spend(PACK)) { toast('Not enough coins'); sfx('poison'); return; }
-    localStorage.setItem('snakePacks', String(packs() + 1)); sfx('buy'); toast('Starter pack ready for your next solo game'); render();
+    const p = planFlat(PACK);
+    if (!p.n || !spend(p.total)) { toast('Not enough coins'); sfx('poison'); return; }
+    localStorage.setItem('snakePacks', String(packs() + p.n)); sfx('buy'); toast(p.n + ' starter pack' + (p.n > 1 ? 's' : '') + ' ready'); render();
   }
 
   // ---------- playtime and richest-ever tracking ----------
@@ -59,16 +80,20 @@
     const s = document.createElement('small'); s.textContent = desc; t.append(b, s);
     const btn = document.createElement('button'); btn.className = 'btn';
     if (state) { btn.textContent = state; btn.disabled = true; }
-    else { btn.innerHTML = '<span class="coin"></span>' + fmtN(price); btn.disabled = coins < price; btn.onclick = () => { onBuy(); btn.blur(); }; }
+    else { btn.innerHTML = (price.n > 1 ? 'x' + price.n + ' · ' : '') + '<span class="coin"></span>' + fmtN(price.total || price.one); btn.disabled = !price.n; btn.onclick = () => { onBuy(); btn.blur(); }; }
     d.append(t, btn); return d;
   }
   function render() {
     const body = $('boostBody'); body.textContent = '';
+    const bar = document.createElement('div'); bar.className = 'qtybar';
+    const lab = document.createElement('span'); lab.textContent = 'Buy:'; bar.appendChild(lab);
+    [1, 10, 100, 'max'].forEach(q => { const b = document.createElement('button'); b.className = 'btn' + (qty === q ? ' on' : ''); b.textContent = q === 'max' ? 'Max' : 'x' + q; b.title = q === 'max' ? 'As many as you can afford' : 'Buy ' + q + ' at a time'; b.onclick = () => { qty = q; render(); b.blur(); }; bar.appendChild(b); });
+    body.appendChild(bar);
     const h1 = document.createElement('h3'); h1.textContent = 'Permanent upgrades'; body.appendChild(h1);
-    UPS.forEach(u => body.appendChild(row(u.icon, u.name + ' · Lv ' + lv(u.id) + '/' + MAXLV, u.desc, cost(u.id), () => buyUp(u.id), lv(u.id) >= MAXLV ? 'MAX' : '')));
+    UPS.forEach(u => { const p = planUp(u.id); body.appendChild(row(u.icon, u.name + ' · Lv ' + lv(u.id) + '/' + MAXLV, u.desc, { n: p.n, total: p.total || cost(u.id), one: cost(u.id) }, () => buyUp(u.id), lv(u.id) >= MAXLV ? 'MAX' : '')); });
     const h2 = document.createElement('h3'); h2.textContent = 'Treats'; body.appendChild(h2);
-    body.appendChild(row('📦', 'Hat Crate', 'A random hat, any rarity. Duplicates pay coins back.', CRATE, buyCrate));
-    body.appendChild(row('🎁', 'Starter Pack', 'Next solo game starts with 2 of every power-up. You hold ' + packs() + '.', PACK, buyPack));
+    { const p = planFlat(CRATE); body.appendChild(row('📦', 'Hat Crate', 'A random hat, any rarity. Duplicates pay coins back.', { n: p.n, total: p.total || CRATE, one: CRATE }, buyCrate)); }
+    { const p = planFlat(PACK); body.appendChild(row('🎁', 'Starter Pack', 'A solo game starts with 2 of every power-up, one pack per game. You hold ' + packs() + '.', { n: p.n, total: p.total || PACK, one: PACK }, buyPack)); }
     $('boostWallet').innerHTML = '<span class="coin"></span>' + fmtN(coins) + ' coins';
   }
   $('upgBtn').onclick = () => { render(); openModal('boostModal'); };
