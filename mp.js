@@ -229,7 +229,7 @@
   function onEvent(ev) {
     if (!S) return;
     if (ev.t === 'announce') { flash('📣 ' + ev.text, 7000); sfx('hat'); return; }
-    if (ev.t === 'kill' || ev.t === 'die') { const vid = ev.t === 'kill' ? ev.victim : ev.id; burstAt(vid, vid === S.myId); if (vid === S.myId) { S.shake = 14; S.redFlash = 1; const mcEl = $('mc'); mcEl.classList.remove('shake'); void mcEl.offsetWidth; mcEl.classList.add('shake'); } }
+    if (ev.t === 'kill' || ev.t === 'die') { const vid = ev.t === 'kill' ? ev.victim : ev.id; burstAt(vid, vid === S.myId); if (vid !== S.myId) sfx('crash'); if (vid === S.myId) { S.shake = 14; S.redFlash = 1; const mcEl = $('mc'); mcEl.classList.remove('shake'); void mcEl.offsetWidth; mcEl.classList.add('shake'); } }
     const me = ev.id === S.myId;
     if (ev.t === 'eat' && me) {
       const s = SPR[ev.kind] || {};

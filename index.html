@@ -1244,6 +1244,7 @@ function sfx(n){
     case 'poison':tone(300,.35,'sawtooth',.2,0,70);tone(220,.35,'square',.12,.05,50);break;
     case 'pu':arp([392,523,659,784,1047],'triangle',.055,.16,.28);break;
     case 'shield':tone(180,.25,'square',.3,0,60);tone(900,.12,'triangle',.2,0,300);break;
+    case 'crash':noise(.22,.16,0,'bandpass',900);tone(260,.25,'sawtooth',.12,0,60);break; // another snake crashed
     case 'death':arp([440,370,311,220,110],'sawtooth',.14,.3,.22);break;
     case 'buy':arp([988,1319],'square',.08,.2,.2);break;
     case 'start':arp([392,523,659],'square',.07,.1,.18);break;
@@ -1376,7 +1377,7 @@ reset();requestAnimationFrame(loop);
 <script src="arena.js?v=16"></script>
 <script src="assets/content.js?v=16"></script>
 <script src="assets/ui.js?v=17"></script>
-<script src="mp.js?v=17"></script>
+<script src="mp.js?v=18"></script>
 <script>
 /* plain-language descriptions: shown under the button text and as a hover tooltip */
 (function(){const D={
