@@ -321,7 +321,7 @@
     coins+=n;save();$('coins').textContent=fmtN(coins);adm$('+'+fmtN(n)+' coins to you · total '+fmtN(coins));if(window.Stats)Stats.max('coinsMax',coins);};
   $('gSendCoins').onclick=async()=>{let n=parseAmt($('gCoins').value);if(!(n>0)){adm$('enter an amount like 5000000, 5m or 2.5b');return;}
     if(n>9e18){n=9e18;adm$('gifts to others cap at 9qi; sending that');}
-    const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+fmtN(n)+' coins to '+r.j.data:(r.j.error||'failed'));};
+    const r=await rpc('admin_gift',{to_name:$('gUser').value,coins:n});adm$(r.ok?'🎁 sent '+fmtN(n)+' coins to '+r.j.data:(/out of range/i.test(r.j.error||'')?'database still has the old 32-bit coin column: run supabase/migrations/20261229020000_gift_any_amount.sql in the Supabase SQL editor':(r.j.error||'failed')));};
   $('gSendItem').onclick=async()=>{const r=await rpc('admin_gift',{to_name:$('gUser').value,item:{type:$('gType').value,id:$('gItem').value}});
     adm$(r.ok?'🎁 sent '+$('gItem').selectedOptions[0].textContent+' to '+r.j.data:(r.j.error||'failed'));};
   $('aSend').onclick=async()=>{const t=$('aMsg').value.trim();if(!t){adm$('type a message first');return;}const r=await rpc('admin_announce',{msg:t});adm$(r.ok?'📣 announced to everyone in online rooms':(r.j.error||'failed'));if(r.ok)$('aMsg').value='';};

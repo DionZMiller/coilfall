@@ -20,3 +20,12 @@ begin
 end $$;
 revoke all on function public.admin_gift(text, bigint, jsonb) from public, anon;
 grant execute on function public.admin_gift(text, bigint, jsonb) to authenticated;
+
+-- claiming returns the amount too, so it must be bigint as well
+drop function public.claim_gifts();
+create function public.claim_gifts() returns table (from_name text, coins bigint, item jsonb)
+language sql security invoker set search_path = '' as $$
+  delete from public.gifts where to_user = (select auth.uid()) returning from_name, coins, item;
+$$;
+revoke all on function public.claim_gifts() from public, anon;
+grant execute on function public.claim_gifts() to authenticated;

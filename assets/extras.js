@@ -50,6 +50,10 @@
     magma: { name: 'Magma', pack: 'royal', rarity: 'legendary', o: '#1a0400', anim: (i, t) => `hsl(${10 + 25 * Math.sin(i * .4 - t / 300)} 95% ${45 + 12 * Math.sin(i * .7 + t / 200)}%)`, base: '#e8400a', alt: '#a82000', head: '#ffb030' },
     nebula: { name: 'Nebula', pack: 'royal', rarity: 'mythic', o: '#10062a', anim: (i, t) => `hsl(${260 + 60 * Math.sin(i * .3 - t / 500)} 85% ${50 + 15 * Math.sin(i * .9 + t / 300)}%)`, base: '#7a3aff', alt: '#d83aff', head: '#ffd0ff' },
   };
+
+  // joke skin: costs 1 decillion coins and looks awful on purpose
+  SKINS.regret = { name: 'Pure Regret (1Dc)', price: 1e33, o: '#ff00ff', base: '#9aff00', alt: '#ff6a00', head: '#00e5ff',
+    anim: (i, t) => `hsl(${(i * 137 + t / 2) % 360} 100% ${35 + 35 * Math.abs(Math.sin(t / 90 + i * 2.3))}%)` };
   Object.entries(EXHATS).forEach(([id, h]) => { HATS[id] = Object.assign({}, h, { packOnly: h.pack }); });
   Object.entries(EXSKINS).forEach(([id, s]) => { SKINS[id] = Object.assign({ price: 0, hidden: true, packOnly: s.pack }, s); });
   // hats owned from a past visit were dropped by the game before these existed: bring them back
