@@ -363,6 +363,14 @@ wss.on('connection', (ws) => {
         c.room.arena.setDir(c.id, Math.sign(dx), Math.sign(dy));
       } else if (m.t === 'boost') {
         c.room.arena.setBoost(c.id, !!m.on);
+      } else if (m.t === 'chat') {
+        const text = str(m.text, 120).replace(/[\u0000-\u001f\u007f]/g, ' ').trim();
+        const now = Date.now();
+        if (!text || now - (c.lastChat || 0) < 700) return;
+        c.lastChat = now;
+        const pl = c.room.arena.players.get(c.id);
+        const out = { t: 'chat', id: c.id, name: pl ? pl.name : 'Snake', color: pl ? pl.nameColor : '', text };
+        for (const w of c.room.clients.values()) wsSend(w, out);
       } else if (m.t === 'use') {
         if (typeof m.kind !== 'string' || m.kind.length > 32) return wsSend(ws, { t: 'error', error: 'Bad power' });
         c.room.arena.usePower(c.id, m.kind);

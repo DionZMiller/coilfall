@@ -120,6 +120,11 @@
   #lb .r span:first-child{overflow:hidden;text-overflow:ellipsis}
   #lb h3{margin:0 0 8px;font-size:17px;letter-spacing:3px;text-transform:uppercase;color:#ffd60a;text-shadow:2px 2px 0 #120d2e;text-align:center}
   #mpInv{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  #chat{width:min(92vw,600px);background:rgba(18,13,46,.92);padding:10px;box-shadow:0 0 0 3px #120d2e,inset 0 0 0 2px #7a5cc4}
+  #chat[hidden]{display:none}
+  #chatLog{height:130px;overflow-y:auto;font-size:15px;line-height:1.4;word-break:break-word;margin-bottom:8px}
+  #chatLog .m b{margin-right:6px}#chatLog .m.me{background:rgba(255,214,10,.12)}#chatLog .sys{opacity:.6}
+  #chatRow{display:flex;gap:8px}#chatIn{flex:1;min-width:0;font:bold 16px "Courier New",monospace;background:#120d2e;color:#ffeaf2;border:0;padding:10px}
   #mpMsg{min-height:20px;font-weight:bold;color:#ffd60a;text-shadow:2px 2px 0 #120d2e}
   .modal{position:fixed;inset:0;background:rgba(10,6,30,.82);display:flex;align-items:flex-start;justify-content:center;overflow:auto;z-index:10;padding:24px 0}
   .modal[hidden]{display:none}
@@ -317,6 +322,7 @@
     <div id="mpSide"><canvas id="mm" width="128" height="128"></canvas><div id="lb"></div></div>
   </div>
   <div id="mpInv"></div>
+  <div id="chat" hidden><div id="chatLog"></div><div id="chatRow"><input id="chatIn" maxlength="120" placeholder="Chat with the room (Enter)" autocomplete="off"><button class="btn" id="chatSend" title="Send your message to everyone in the room">Send</button></div></div>
   <button class="btn" id="boostBtn">Hold to boost</button>
   <div id="mpMsg"></div>
   <small>WASD / arrows steer · hold SPACE or SHIFT to boost (costs length) · 1-4 use stored power-ups · Esc leaves</small>

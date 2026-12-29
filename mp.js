@@ -72,6 +72,7 @@
     S = { parts: [], redFlash: 0, kind, myId: null, map: null, snap: null, prev: null, snapT: 0, popups: [], flash: '', flashUntil: 0, deadBy: '', lastLb: 0, mapVer: -1, lastMyLen: 0, cam: { x: W / 2, y: H / 2 }, shake: 0 };
     showScreen('mp'); $('mpMsg').textContent = kind === 'bots' ? '' : 'Connecting…';
     $('mpPause').hidden = kind !== 'bots'; $('mpPause').textContent = 'Pause';
+    chatReset(kind === 'online');
     if (kind === 'bots') {
       const A = S.arena = new Arena({ mode: 'bots', roundSeconds: 180, botLevel: window.botLevel || 'medium' });
       S.myId = 'me'; A.addPlayer('me', myInfo()); A.setGod('me', godMode); A.fillBots(10);
@@ -83,6 +84,7 @@
       const joining = S; setTimeout(() => { if (S === joining && !S.snap) flash('Online play is unavailable right now. Try Bot Practice.', 60000); }, 12000);
     } else {
       const ws = S.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      S.chatSend = text => { if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'chat', text })); };
       ws.onopen = () => ws.send(JSON.stringify(Object.assign({ t: 'join', mode: kind, botLevel: window.botLevel, token: Account.token() || undefined }, myInfo())));
       ws.onmessage = e => {
         let m; try { m = JSON.parse(e.data); } catch (x) { return; }
@@ -91,6 +93,7 @@
         else if (m.t === 'map') { S.map = m.map; S.mapVer = m.mapVer; buildBg(); }
         else if (m.t === 'snap') { if (S.bg) onSnap(m); }
         else if (m.t === 'event') onEvent(m.ev);
+        else if (m.t === 'chat') chatShow(m.name, m.color, m.text, m.id === S.myId);
         else if (m.t === 'error') flash(m.error || 'Error', 4000);
       };
       ws.onclose = () => { if (S && S.ws === ws) { flash('Disconnected from the server', 6000); S.closed = true; } };
@@ -103,6 +106,7 @@
     const sb = SB.client, MAXP = 10, myId = Math.random().toString(16).slice(2, 10), joinedAt = Date.now(), info = myInfo();
     const me = S; let ch = null, room = 0, settled = false, A = null, lastMap = 0, closed = false;
     S.myId = myId;
+    S.chatSend = text => { chatShow(info.name, info.nameColor, text, true); send('chat', { name: info.name, color: info.nameColor, text }); };
     const send = (event, payload) => { try { ch && ch.send({ type: 'broadcast', event, payload }); } catch (e) { } };
     S.ws = { readyState: 1, send: str => { if (!A) { try { send('in', Object.assign({ id: myId }, JSON.parse(str))); } catch (e) { } } }, close() { closed = true; document.removeEventListener('visibilitychange', trackMe); stopHosting(); if (ch) sb.removeChannel(ch); ch = null; } };
     function stopHosting() { if (A) { clearInterval(me.timer); A = null; delete me.arena; } }
@@ -144,6 +148,7 @@
         else if (m.t === 'use' && typeof m.kind === 'string' && m.kind.length <= 32) A.usePower(m.id, m.kind);
         else if (m.t === 'hello') sendMap();
       });
+      ch.on('broadcast', { event: 'chat' }, ({ payload: m }) => { if (S === me && m && typeof m.text === 'string') chatShow(String(m.name || 'Snake').slice(0, 16), m.color, m.text.slice(0, 120), false); });
       ch.on('broadcast', { event: 'snap' }, ({ payload }) => { if (!A && S === me && me.bg) onSnap(payload); });
       ch.on('broadcast', { event: 'ev' }, ({ payload }) => { if (!A && S === me && payload && payload.evs) payload.evs.forEach(onEvent); });
       ch.on('broadcast', { event: 'map' }, ({ payload }) => { if (!A && S === me && payload && payload.map && payload.mapVer !== me.mapVer) { me.map = payload.map; me.mapVer = payload.mapVer; buildBg(); } });
@@ -174,6 +179,34 @@
     }
     connect();
   }
+  // ---------- chat (online rooms only) ----------
+  function chatReset(on) {
+    const box = $('chat'); box.hidden = !on; $('chatLog').textContent = '';
+    if (on) chatShow('', '', 'Say hi! Press Enter to chat, Esc to get back to the game.', false, true);
+  }
+  function chatShow(name, color, text, mine, sys) {
+    const log = $('chatLog'), row = document.createElement('div');
+    row.className = 'm' + (mine ? ' me' : '') + (sys ? ' sys' : '');
+    if (name) { const b = document.createElement('b'); b.textContent = name + ':'; b.style.color = /^#[0-9a-fA-F]{3,8}$/.test(color || '') ? color : '#ffd60a'; row.appendChild(b); }
+    row.appendChild(document.createTextNode(text));
+    log.appendChild(row);
+    while (log.children.length > 40) log.removeChild(log.firstChild);
+    log.scrollTop = log.scrollHeight;
+  }
+  function chatSend() {
+    const inp = $('chatIn'), text = inp.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text || !S || S.kind !== 'online') return;
+    const now = performance.now(); if (now - (S.lastChat || 0) < 700) return; S.lastChat = now;
+    inp.value = '';
+    if (S.chatSend) S.chatSend(text);
+  }
+  $('chatSend').onclick = () => { chatSend(); $('chatIn').focus(); };
+  $('chatIn').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); chatSend(); }
+    else if (e.key === 'Escape') { e.preventDefault(); $('chatIn').blur(); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Enter' && screenMode === 'mp' && S && S.kind === 'online' && !(e.target && e.target.tagName === 'INPUT')) { e.preventDefault(); $('chatIn').focus(); } });
   window.mpSetGod = on => { if (S && S.kind === 'bots' && S.arena) S.arena.setGod(S.myId, on); }; // Bot Practice only, never an online room
   $('mpPause').onclick = () => { togglePause(); $('mpPause').blur(); };
   $('mpExit').onclick = () => { stopMP(); showScreen('menu'); };

@@ -86,3 +86,26 @@ test('oversized data is refused', async () => {
   const r = await call('PUT', '/api/data', { data: { blob: 'x'.repeat(70 * 1024) } }, reg.body.token);
   assert.strictEqual(r.status, 400);
 });
+
+test('chat messages are relayed to everyone in the room, trimmed and rate limited', async () => {
+  const WebSocket = require('ws');
+  const open = (name) => new Promise((res, rej) => {
+    const ws = new WebSocket(base.replace('http', 'ws') + '/ws'); const got = [];
+    ws.on('message', d => { try { got.push(JSON.parse(String(d))); } catch (e) { } });
+    ws.on('open', () => ws.send(JSON.stringify({ t: 'join', mode: 'online', name })));
+    ws.on('error', rej);
+    const t0 = Date.now();
+    (function wait() { if (got.some(m => m.t === 'welcome')) return res({ ws, got }); if (Date.now() - t0 > 4000) return rej(new Error('no welcome')); setTimeout(wait, 20); })();
+  });
+  const a = await open('Alice'), b = await open('Bob');
+  a.ws.send(JSON.stringify({ t: 'chat', text: '  hello   there  ' }));
+  a.ws.send(JSON.stringify({ t: 'chat', text: 'spam right away' })); // inside the 700 ms window
+  a.ws.send(JSON.stringify({ t: 'chat', text: '   ' })); // empty
+  await new Promise(r => setTimeout(r, 400));
+  const heard = b.got.filter(m => m.t === 'chat');
+  assert.strictEqual(heard.length, 1, JSON.stringify(heard));
+  assert.strictEqual(heard[0].text, 'hello   there');
+  assert.strictEqual(heard[0].name, 'Alice');
+  assert.ok(a.got.some(m => m.t === 'chat'), 'sender sees own message');
+  a.ws.close(); b.ws.close();
+});
