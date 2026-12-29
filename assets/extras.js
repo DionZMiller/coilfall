@@ -56,6 +56,69 @@
   try { JSON.parse(localStorage.getItem('snakeHats') || '[]').forEach(h => { if (HATS[h] && !ownedHats.includes(h)) ownedHats.push(h); }); } catch (e) {}
   window.packExcl = id => !!(HATS[id] && HATS[id].packOnly);
 
+  // ---------- more eyewear, neck and tail items (bought in the Wardrobe) ----------
+  const bandX = (colFn, tailCol, dark) => (g, x, y, ldx, ldy) => {
+    const hz = ldx !== 0, ac = (hz ? ldx > 0 : ldy > 0) ? 9 : 2;
+    const Rb = (al, across, len, wid, c) => { g.fillStyle = c; hz ? g.fillRect(x + across, y + al, wid, len) : g.fillRect(x + al, y + across, len, wid); };
+    for (let k = 0; k < 8; k++) Rb(k * 2, ac, 2, 5, colFn(k));
+    Rb(0, ac, 16, 1, dark); Rb(0, ac + 4, 16, 1, dark);
+    Rb(16, ac + 1, 4, 3, tailCol); Rb(16, ac, 4, 1, dark); Rb(16, ac + 4, 4, 1, dark);
+  };
+  Object.assign(ACC.eyes, {
+    rose: { name: 'Rose Tint', price: 40, draw: specs('#ffb0d8', '#ffb0d8', '#8a2a5a', '#ffffff', '#ffffff') },
+    aviator: { name: 'Aviators', price: 55, draw: specs('#3a3a40', '#3a3a40', '#d4a000', '#9a9aa8', '#9a9aa8') },
+    emerald: { name: 'Emerald Specs', price: 60, draw: specs('#2ed06a', '#2ed06a', '#0a4a22', '#b0ffd0', '#b0ffd0') },
+    laser: { name: 'Laser Eyes', price: 80, draw: (g, x, y, dx, dy, t) => { const [a, b] = EYE_POS(dx, dy), on = (t / 120 | 0) % 2; lens(g, x, y, a[0], a[1], on ? '#ff2a2a' : '#a01010', '#400000', '#ffffff'); lens(g, x, y, b[0], b[1], on ? '#ff2a2a' : '#a01010', '#400000', '#ffffff'); } },
+    party: { name: 'Party Specs', price: 65, draw: (g, x, y, dx, dy, t) => { const [a, b] = EYE_POS(dx, dy), h = (t / 5) % 360; lens(g, x, y, a[0], a[1], `hsl(${h} 90% 60%)`, '#222', '#fff'); lens(g, x, y, b[0], b[1], `hsl(${(h + 120) % 360} 90% 60%)`, '#222', '#fff'); bridge(g, x, y, a, b, dx, '#222'); } },
+    diamond: { name: 'Diamond Shades', price: 150, draw: specs('#bff4ff', '#bff4ff', '#4aa8d8', '#ffffff', '#ffffff') },
+  });
+  Object.assign(ACC.neck, {
+    bluescarf: { name: 'Blue Scarf', price: 35, draw: bandX(k => k % 2 ? '#ffffff' : '#2f78e6', '#2f78e6', '#14397a') },
+    goldscarf: { name: 'Gold Scarf', price: 60, draw: bandX(k => k % 2 ? '#fff3a0' : '#e6b020', '#e6b020', '#6b4a00') },
+    rainbowscarf: { name: 'Rainbow Scarf', price: 80, draw: (g, x, y, ldx, ldy, t) => bandX(k => `hsl(${(k * 45 + t / 8) % 360} 85% 58%)`, '#ffffff', '#222244')(g, x, y, ldx, ldy) },
+    chain: { name: 'Gold Chain', price: 60, draw: (g, x, y) => { const R = RC(g, x, y); [[1, 5], [3, 8], [5, 10], [7, 11], [9, 11], [11, 10], [13, 8], [15, 5]].forEach(([a, b]) => { R(a, b, 2, 2, '#d99a00'); R(a, b, 1, 1, '#ffe066'); }); R(6, 12, 4, 3, '#ffd60a'); R(7, 13, 2, 1, '#6b4a00'); } },
+    bell: { name: 'Bell Collar', price: 40, draw: (g, x, y) => { const R = RC(g, x, y); R(1, 7, 14, 2, '#c0392b'); R(1, 7, 14, 1, '#e8685a'); R(6, 9, 4, 4, '#ffd60a'); R(6, 9, 2, 1, '#fff3a0'); R(7, 12, 2, 1, '#6b4a00'); } },
+    spikes: { name: 'Spiked Collar', price: 50, draw: (g, x, y) => { const R = RC(g, x, y); R(1, 7, 14, 2, '#1a1a22'); for (let i = 2; i < 14; i += 3) { R(i, 5, 1, 2, '#c8d0dc'); R(i, 9, 1, 2, '#c8d0dc'); } } },
+    boa: { name: 'Pink Boa', price: 55, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y); for (let i = 0; i < 8; i++) { const o = Math.round(Math.sin(i + t / 250)); R(i * 2, 5 + o, 3, 4, i % 2 ? '#ff7eb6' : '#ffb0d6'); } } },
+    pendant: { name: 'Diamond Pendant', price: 120, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y); R(2, 6, 12, 1, '#c8d0dc'); R(6, 7, 4, 5, '#7fe0ff'); R(7, 12, 2, 1, '#7fe0ff'); R(7, 8, 1, 2, '#ffffff'); if ((t / 200 | 0) % 2) R(5, 7, 1, 1, '#ffffff'); } },
+  });
+  Object.assign(ACC.tail, {
+    bunny: { name: 'Bunny Tail', price: 30, draw: (g, x, y) => { const R = RC(g, x, y); R(5, 4, 6, 6, '#ffffff'); R(4, 5, 8, 4, '#ffffff'); R(6, 5, 2, 2, '#e8e8f4'); R(5, 9, 6, 1, '#c8c8dc'); } },
+    foxtail: { name: 'Fox Tail', price: 45, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y), w = Math.round(Math.sin(t / 220)); R(5 + w, 2, 6, 5, '#e8741a'); R(4 + w, 6, 8, 5, '#e8741a'); R(5 + w, 10, 6, 3, '#ffffff'); R(6 + w, 3, 2, 2, '#ffb060'); } },
+    fire: { name: 'Fire Trail', price: 60, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y), h = 5 + ((t / 90 | 0) % 3); R(4, 14 - h, 8, h, '#d8300a'); R(5, 14 - h + 1, 6, h - 1, '#ff8a14'); R(6, 14 - h + 3, 4, Math.max(1, h - 3), '#ffe066'); } },
+    lolly: { name: 'Lollipop', price: 35, draw: (g, x, y) => { const R = RC(g, x, y); R(7, 7, 2, 8, '#f2f2f2'); R(4, 1, 8, 7, '#ff5fa2'); R(3, 2, 10, 5, '#ff5fa2'); R(5, 3, 6, 3, '#ffffff'); R(7, 3, 2, 3, '#ff5fa2'); } },
+    rattle: { name: 'Rattle', price: 45, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y), s = (t / 100 | 0) % 2; for (let i = 0; i < 3; i++) R(5 + s, 3 + i * 4, 6, 3, i % 2 ? '#c9a05a' : '#e6c27a'); R(6 + s, 3, 4, 1, '#f5e0a8'); } },
+    sword: { name: 'Little Sword', price: 50, draw: (g, x, y) => { const R = RC(g, x, y); R(7, 1, 2, 9, '#d8dce8'); R(7, 1, 1, 9, '#ffffff'); R(4, 10, 8, 2, '#d99a00'); R(7, 12, 2, 3, '#6b3d1a'); } },
+    umbrella: { name: 'Umbrella', price: 45, draw: (g, x, y) => { const R = RC(g, x, y); R(7, 5, 2, 10, '#6b3d1a'); R(2, 2, 12, 4, '#2f78e6'); R(4, 1, 8, 2, '#2f78e6'); R(2, 2, 3, 4, '#ff5fa2'); R(9, 2, 3, 4, '#ff5fa2'); } },
+    kite: { name: 'Kite', price: 40, draw: (g, x, y, ldx, ldy, t) => { const R = RC(g, x, y), w = Math.round(Math.sin(t / 260)); R(6 + w, 1, 4, 2, '#ffd60a'); R(4 + w, 3, 8, 4, '#ffd60a'); R(6 + w, 7, 4, 3, '#e63946'); R(7 + w, 10, 2, 5, '#e63946'); R(7 + w, 3, 2, 6, '#ffffff'); } },
+  });
+  // worn items from a past visit were cleared by the game before these existed: put them back on
+  try { const raw = JSON.parse(localStorage.getItem('snakeAcc') || 'null'); SLOTS.forEach(([k]) => { const w = raw && raw.worn && raw.worn[k]; if (w && ACC[k][w] && acc.owned.includes(k + ':' + w)) acc.worn[k] = w; }); } catch (e) {}
+
+  // ---------- admin: customise what a hat does (saved on this device) ----------
+  const HM_KEYS = [['coin', 'Coins x', 1], ['score', 'Score x', 1], ['pu', 'Power-up time x', 1], ['puRate', 'Power-up spawns x', 1], ['hatRate', 'Hat spawns x', 1], ['slow', 'Speed x (lower = slower)', 1], ['startShield', 'Start shields', 0]];
+  const hmSaved = () => parse('snakeHatMods', {});
+  const hmDefault = {};
+  Object.keys(HATS).forEach(id => { hmDefault[id] = Object.assign({}, HATS[id].mods || {}); });
+  const hmApply = () => { const m = hmSaved(); Object.keys(m).forEach(id => { if (HATS[id]) HATS[id].mods = Object.assign({}, m[id]); }); };
+  hmApply();
+  (function buildHatMods() {
+    const anchor = $('gAll') && $('gAll').parentNode; if (!anchor) return;
+    const box = document.createElement('div'); box.className = 'admrow'; box.style.flexWrap = 'wrap';
+    const sel = document.createElement('select'); sel.id = 'hmHat';
+    const inputs = {};
+    const fill = () => { sel.textContent = ''; Object.keys(HATS).forEach(id => { const o = document.createElement('option'); o.value = id; o.textContent = HATS[id].name + (hmSaved()[id] ? ' ✎' : ''); sel.appendChild(o); }); };
+    const load = () => { const m = HATS[sel.value].mods || {}; HM_KEYS.forEach(([k, , d]) => { inputs[k].value = m[k] !== undefined ? m[k] : d; }); };
+    fill();
+    box.appendChild(sel);
+    HM_KEYS.forEach(([k, label]) => { const l = document.createElement('label'); l.style.cssText = 'font-size:12px;display:flex;flex-direction:column;gap:2px'; l.textContent = label; const i = document.createElement('input'); i.type = 'number'; i.step = '0.05'; i.style.width = '86px'; inputs[k] = i; l.appendChild(i); box.appendChild(l); });
+    const ap = document.createElement('button'); ap.className = 'btn'; ap.textContent = 'Set hat powers'; ap.dataset.desc = 'Change what this hat does in your own games';
+    ap.onclick = () => { const id = sel.value, m = {}; HM_KEYS.forEach(([k, , d]) => { const v = parseFloat(inputs[k].value); if (isFinite(v) && v !== d) m[k] = v; }); const all = hmSaved(); all[id] = m; localStorage.setItem('snakeHatMods', JSON.stringify(all)); HATS[id].mods = m; fill(); sel.value = id; toast(HATS[id].name + ' powers saved'); };
+    const rs = document.createElement('button'); rs.className = 'btn'; rs.textContent = 'Reset hat'; rs.dataset.desc = 'Put this hat back to its normal powers';
+    rs.onclick = () => { const id = sel.value, all = hmSaved(); delete all[id]; localStorage.setItem('snakeHatMods', JSON.stringify(all)); HATS[id].mods = hmDefault[id]; fill(); sel.value = id; load(); toast(HATS[id].name + ' reset'); };
+    sel.onchange = load; box.append(ap, rs); anchor.after(box); load();
+  })();
+
   // ---------- one-off purchases ----------
   const CRATE = 5000, PACK = 2000, MEGA = 8000, VAULT = 50000, ROYAL = 500000;
   const packs = () => +localStorage.getItem('snakePacks') || 0;

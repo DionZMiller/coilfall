@@ -54,7 +54,7 @@
   ['authClose','profClose','achClose'].forEach(i=>$(i).onclick=closeModals);
 
   // ---------- accounts ----------
-  const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor','snakeUps','snakePacks','snakeMega'];
+  const KEYS=['snakeCoins','snakeOwned','snakeSkin','snakeHats','snakeHat','snakeAcc','snakeCustom','snakePrism','snakeDiff','snakeBest','snakeAudio','snakeMap','snakeStats','snakeAch','snakeTitle','snakeNameColor','snakeUps','snakePacks','snakeMega','snakeHatMods'];
   const collect=()=>{const d={};KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!==null)d[k]=v;});return d;};
   const applySave=d=>{KEYS.forEach(k=>localStorage.removeItem(k));Object.entries(d||{}).forEach(([k,v])=>{if(KEYS.includes(k)&&typeof v==='string')localStorage.setItem(k,v);});};
   const sb=window.SB&&SB.client;
