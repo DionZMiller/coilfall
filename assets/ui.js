@@ -307,6 +307,12 @@
     const src=t==='skin'?SKINS:t==='hat'?HATS:ACC[t];
     Object.entries(src).forEach(([id,it])=>{const o=document.createElement('option');o.value=id;o.textContent=it.name;sel.appendChild(o);});
   }
+  addEventListener('load',()=>{const v=$('gItem').value;fillItems();if(v)$('gItem').value=v;}); // pack items are added by a later script
+  const giveSelf=(type,id)=>{if(type==='skin'){if(!owned.includes(id))owned.push(id);}else if(type==='hat'){if(!ownedHats.includes(id))ownedHats.push(id);}else{const k=type+':'+id;if(!acc.owned.includes(k))acc.owned.push(k);}};
+  const saveAllOwned=()=>{save();saveHats();saveAcc();if(window.renderShop)try{renderShop();}catch(e){}};
+  $('gSelfItem').onclick=()=>{giveSelf($('gType').value,$('gItem').value);saveAllOwned();adm$('✅ '+$('gItem').selectedOptions[0].textContent+' is yours');};
+  $('gAll').onclick=()=>{let n=0;Object.keys(SKINS).forEach(i=>{giveSelf('skin',i);n++;});Object.keys(HATS).forEach(i=>{giveSelf('hat',i);n++;});
+    Object.keys(ACC).forEach(t=>Object.keys(ACC[t]).forEach(i=>{giveSelf(t,i);n++;}));saveAllOwned();adm$('✅ unlocked everything ('+n+' items): skins, hats, eyewear, neck, tail');};
   $('gType').onchange=fillItems;fillItems();$('gRefresh').onclick=loadUsers;
   // amounts take plain numbers, commas, or k / m / b / t / qa suffixes: 5000000, 5,000,000, 5m, 2.5b
   const parseAmt=t=>{const m=String(t||'').toLowerCase().replace(/[,\s_]/g,'').match(/^(\d*\.?\d+)(k|m|b|t|qa|qi|sx|sp|oc|no|dc)?$/);if(!m)return 0;
