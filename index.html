@@ -86,7 +86,7 @@
   .coinbox .coin{width:18px;height:18px;margin:0;min-width:18px}
   .qtybar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:4px 0 8px;font-weight:bold}.qtybar .btn{padding:8px 14px;min-height:0;font-size:15px}
   .boost{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px;margin:6px 0;background:rgba(18,13,46,.7);box-shadow:inset 0 0 0 2px #34296e}
-  .boost .bt{display:flex;flex-direction:column;gap:3px;font-size:16px}.boost small{opacity:.75;font-size:13px}
+  .boost .bt{display:flex;flex-direction:column;gap:3px;font-size:16px}.boost small{opacity:.75;font-size:13px}.boost .bt{flex:1;min-width:0}.amtbox{width:64px;flex:none;padding:8px 6px;font:inherit;font-size:16px;text-align:center;color:#fff;background:#0d0a24;border:2px solid #34296e}.amtbox::placeholder{opacity:.5}
   #boostBody h3{margin:12px 0 2px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#ffd60a}
   .lbme{font-weight:bold;color:#ffd60a;margin:8px 0;text-align:center;font-size:17px}
   .lbrows .r{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;font-size:16px}.lbrows .r.top{font-weight:bold;color:#ffd60a}.lbrows .r.me{background:rgba(255,214,10,.18)}
@@ -905,7 +905,7 @@ function redeem(){
 let konami=[];const KON=['arrowup','arrowup','arrowdown','arrowdown','arrowleft','arrowright','arrowleft','arrowright','b','a'];
 addEventListener('keydown',e=>{konami.push(e.key.toLowerCase());konami=konami.slice(-10);if(konami.join()===KON.join()){konami=[];if(window.Account&&Account.admin())creatorUnlock();}});
 function spawnHat(){
-  const ids=Object.keys(HATS),tot=ids.reduce((n,h)=>n+RAR[HATS[h].rarity].p,0);let r=Math.random()*tot,pick=ids[0];
+  const ids=Object.keys(HATS).filter(h=>!HATS[h].packOnly),tot=ids.reduce((n,h)=>n+RAR[HATS[h].rarity].p,0);let r=Math.random()*tot,pick=ids[0];
   for(const h of ids){r-=RAR[HATS[h].rarity].p;if(r<=0){pick=h;break;}}
   for(let i=0;i<200;i++){const x=Math.random()*N|0,y=Math.random()*N|0;
     if(free(x,y)){foods.push({x,y,kind:'hat',hat:pick,coins:ownedHats.includes(pick)?HAT_COINS[HATS[pick].rarity]:0,life:SPR.hat.ttl});return;}}
@@ -1029,7 +1029,7 @@ function renderGrid(){
       const tag=document.createElement('div');tag.style.cssText='font-size:11px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:'+R.col;tag.textContent=h.rarity==='creator'?R.name:R.name+' · '+R.p+'%';
       const pk=document.createElement('div');pk.style.cssText='font-size:11px;min-height:28px;opacity:.9';pk.textContent=has?h.perk:'Perk: ???';
       const btn=document.createElement('button');btn.className='btn';
-      if(!has){btn.textContent='Not found yet';btn.disabled=true;}
+      if(!has){btn.textContent=h.packOnly?'Pack exclusive':'Not found yet';btn.disabled=true;}
       else if(id===hatId){btn.textContent='Take off';btn.onclick=()=>{hatId='';saveHats();sfx('click');renderShop();btn.blur();};}
       else{btn.textContent='Wear';btn.onclick=()=>{hatId=id;saveHats();sfx('click');renderShop();btn.blur();};}
       d.append(c,b,tag,pk,btn);box.appendChild(d);
@@ -1399,9 +1399,9 @@ reset();requestAnimationFrame(loop);
 <script src="assets/sb.js?v=16"></script>
 <script src="arena.js?v=18"></script>
 <script src="assets/content.js?v=16"></script>
-<script src="assets/ui.js?v=20"></script>
+<script src="assets/ui.js?v=21"></script>
 <script src="mp.js?v=20"></script>
-<script src="assets/extras.js?v=2"></script>
+<script src="assets/extras.js?v=4"></script>
 <script>
 /* plain-language descriptions: shown under the button text and as a hover tooltip */
 (function(){const D={
