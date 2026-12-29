@@ -154,7 +154,9 @@
   #adminModal .btn{background:#000;color:#00ff41;box-shadow:0 0 0 2px #00ff41;text-shadow:0 0 4px #00ff41}
   #adminModal .btn:hover{background:#052a0f}
   .adh{margin:4px 0 0;width:100%;font-size:12px;letter-spacing:3px;text-transform:uppercase;text-align:left;color:#00ff41;text-shadow:0 0 6px #00ff41;border-bottom:1px solid #00ff4177;padding-bottom:3px}
-  .admrow{display:flex;gap:8px;width:100%;align-items:center}
+  .admrow{display:flex;gap:8px;width:100%;align-items:center;flex-wrap:wrap}
+  .admrow .btn{flex:none;font-size:12px;padding:8px 10px;min-height:0;letter-spacing:0}
+  .admrow input,.admrow select{flex:1 1 140px}
   .admrow input,.admrow select{flex:1;min-width:0;background:#000;color:#00ff41;border:0;box-shadow:0 0 0 2px #00ff41;padding:9px;font:bold 13px "Courier New",monospace}
   .admgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;width:100%}
   #bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;image-rendering:pixelated}
